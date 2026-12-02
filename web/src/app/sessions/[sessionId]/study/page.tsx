@@ -22,6 +22,9 @@ export default function SessionStudyPage() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped]       = useState(false);
+  // true once the answer has been shown for the current card; keeps ratings
+  // available even if the user flips back to re-read the question
+  const [hasRevealed, setHasRevealed]   = useState(false);
   const [startTime, setStartTime]       = useState(Date.now());
   const [sessionDone, setSessionDone]   = useState(false);
 
@@ -43,20 +46,24 @@ export default function SessionStudyPage() {
       } else {
         setCurrentIndex(next);
         setIsFlipped(false);
+        setHasRevealed(false);
         setStartTime(Date.now());
       }
     },
   });
 
+  const toggleFlip = useCallback(() => {
+    setIsFlipped((flipped) => !flipped);
+    setHasRevealed(true);
+  }, []);
+
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (!isFlipped) {
-      if (e.code === "Space") { e.preventDefault(); setIsFlipped(true); }
-      return;
-    }
+    if (e.code === "Space") { e.preventDefault(); toggleFlip(); return; }
+    if (!hasRevealed) return;
     if (!cards || cards.length === 0) return;
     const rating = RATINGS.find((r) => r.key === e.key);
     if (rating) reviewMutation.mutate({ cardId: cards[currentIndex].id, rating: rating.value });
-  }, [isFlipped, cards, currentIndex, reviewMutation]);
+  }, [hasRevealed, cards, currentIndex, reviewMutation, toggleFlip]);
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
@@ -133,7 +140,7 @@ export default function SessionStudyPage() {
         <div
           className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8 flex items-center justify-center cursor-pointer select-none"
           style={{ perspective: "1000px" }}
-          onClick={() => !isFlipped && setIsFlipped(true)}
+          onClick={toggleFlip}
         >
           <div
             style={{
@@ -154,13 +161,12 @@ export default function SessionStudyPage() {
           </div>
         </div>
 
-        {!isFlipped && (
-          <p className="mt-6 text-gray-500 text-sm">
-            Click or press <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs">Space</kbd> to reveal
-          </p>
-        )}
+        <p className="mt-6 text-gray-500 text-sm">
+          Click or press <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs">Space</kbd>{" "}
+          {!hasRevealed ? "to reveal" : isFlipped ? "to see the question" : "to see the answer"}
+        </p>
 
-        {isFlipped && (
+        {hasRevealed && (
           <div className="mt-8 flex gap-3 w-full max-w-2xl">
             {RATINGS.map((rating) => (
               <button

@@ -23,6 +23,9 @@ export default function StudyPage() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  // true once the answer has been shown for the current card; keeps ratings
+  // available even if the user flips back to re-read the question
+  const [hasRevealed, setHasRevealed] = useState(false);
   const [startTime, setStartTime] = useState(Date.now());
   const [sessionDone, setSessionDone] = useState(false);
   const [sessionCards, setSessionCards] = useState<Card[] | null>(null);
@@ -57,6 +60,7 @@ export default function StudyPage() {
             } else {
               setCurrentIndex(next);
               setIsFlipped(false);
+              setHasRevealed(false);
               setStartTime(Date.now());
             }
           },
@@ -66,22 +70,26 @@ export default function StudyPage() {
     [sessionCards, currentIndex, reviewMutation, startTime]
   );
 
+  const toggleFlip = useCallback(() => {
+    setIsFlipped((flipped) => !flipped);
+    setHasRevealed(true);
+  }, []);
+
   // Keyboard shortcuts
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (!isFlipped) {
-        if (e.code === "Space") {
-          e.preventDefault();
-          setIsFlipped(true);
-        }
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggleFlip();
         return;
       }
+      if (!hasRevealed) return;
       const rating = RATINGS.find((r) => r.key === e.key);
       if (rating && sessionCards && sessionCards[currentIndex]) {
         handleRating(sessionCards[currentIndex].id, rating.value);
       }
     },
-    [isFlipped, sessionCards, currentIndex, handleRating]
+    [hasRevealed, sessionCards, currentIndex, handleRating, toggleFlip]
   );
 
   useEffect(() => {
@@ -186,7 +194,7 @@ export default function StudyPage() {
           <div
             className="w-full bg-white dark:bg-[#222225] border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-8 flex items-center justify-center cursor-pointer select-none shadow-sm hover:shadow-md transition-all duration-300"
             style={{ perspective: "1000px" }}
-            onClick={() => !isFlipped && setIsFlipped(true)}
+            onClick={toggleFlip}
           >
             <div
               style={{
@@ -225,16 +233,14 @@ export default function StudyPage() {
           </div>
 
           {/* Flip hint */}
-          {!isFlipped && (
-            <p className="mt-6 text-slate-400 dark:text-slate-500 text-xs font-semibold flex items-center gap-1.5">
-              <span>Click the card or press</span>
-              <kbd className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded text-[10px] uppercase font-bold font-mono">Space</kbd>
-              <span>to reveal</span>
-            </p>
-          )}
+          <p className="mt-6 text-slate-400 dark:text-slate-500 text-xs font-semibold flex items-center gap-1.5">
+            <span>Click the card or press</span>
+            <kbd className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded text-[10px] uppercase font-bold font-mono">Space</kbd>
+            <span>{!hasRevealed ? "to reveal" : isFlipped ? "to see the question" : "to see the answer"}</span>
+          </p>
 
           {/* Rating buttons */}
-          {isFlipped && (
+          {hasRevealed && (
             <div className="mt-8 flex flex-col sm:flex-row gap-3 w-full animate-fade-in">
               {RATINGS.map((rating) => (
                 <button
