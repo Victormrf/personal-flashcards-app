@@ -110,6 +110,7 @@ Rules:
 1. Public decks with a "clone to my collection" feature.
 2. Stats page (reviews, retention, streak).
 3. README with architecture diagram + Grafana screenshot, deployment (Vercel/Render/Neon/Upstash/Grafana Cloud), tag `v1.0.0`.
+- Phased initiatives live in `backlog/` (one `NNN-name.md` per initiative, conventions in `backlog/README.md`). When a PR delivers a phase/item, update its status (`[x]` + PR number) in that same PR.
 - Open item: the dashboard infinite-loading issue (no `/decks` request in Network tab → check the token in localStorage / 401 handling) was diagnosed but never confirmed fixed.
 - `web/src/app/page.tsx` and `decks/[deckId]/page.tsx` earlier versions still contain inline `useQuery`/`api.*` calls and mock deck stats (`getDeckStats`) — migrate to hooks/services and real data when touched.
 
