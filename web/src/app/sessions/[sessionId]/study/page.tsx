@@ -7,6 +7,8 @@ import { useSessionDueCards } from "@/hooks/useSession";
 import api from "@/lib/api";
 import { formatCardText } from "@/lib/formatCardText";
 import { sessionKeys } from "@/hooks/useSession";
+import { useDecks } from "@/hooks/useDeck";
+import DeepDivePanel from "@/components/DeepDivePanel";
 
 const RATINGS = [
   { value: 1, label: "Again",  color: "bg-red-600 hover:bg-red-500",     key: "1" },
@@ -29,6 +31,9 @@ export default function SessionStudyPage() {
   const [sessionDone, setSessionDone]   = useState(false);
 
   const { data: cards, isLoading, isError, refetch } = useSessionDueCards(sessionId);
+  // A session mixes decks: the deck list gives each card's name/category/sources
+  // to the deep-dive prompt. Optional — the panel works without it.
+  const { data: decks } = useDecks();
 
   const reviewMutation = useMutation({
     mutationFn: ({ cardId, rating }: { cardId: string; rating: number }) =>
@@ -122,6 +127,7 @@ export default function SessionStudyPage() {
   const progress = (currentIndex / cards.length) * 100;
   const frontText = formatCardText(card.front);
   const backText  = formatCardText(card.back);
+  const deck      = decks?.find((d) => d.id === card.deck_id);
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col">
@@ -179,6 +185,12 @@ export default function SessionStudyPage() {
                 <span className="block text-xs opacity-70 mt-0.5">[{rating.key}]</span>
               </button>
             ))}
+          </div>
+        )}
+
+        {hasRevealed && (
+          <div className="w-full max-w-2xl">
+            <DeepDivePanel front={card.front} back={card.back} deck={deck} />
           </div>
         )}
       </div>
