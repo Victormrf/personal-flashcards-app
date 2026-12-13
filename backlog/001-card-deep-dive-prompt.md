@@ -23,9 +23,9 @@ and hand it to the user's AI chat of choice.
 
 ## Phase 1 — prompt types + deep links (frontend only)
 
-Status: `[ ]` pending
+Status: `[x]` delivered (PR #__ , `feature/card-deep-dive-prompt`)
 
-- `[ ]` `web/src/lib/deepDivePrompt.ts`: pure functions.
+- `[x]` `web/src/lib/deepDivePrompt.ts`: pure functions.
   - `buildDeepDivePrompt(input, type)` builds a context-rich prompt: card front/back
     (cleaned with `formatCardText`), deck name, category, sources (label + URL), and
     "answer in the same language as the card".
@@ -39,10 +39,10 @@ Status: `[ ]` pending
       and import in `/import` (`parseAnkiFile` format).
   - `AI_PROVIDERS`: Claude (`claude.ai/new?q=`), ChatGPT (`chatgpt.com/?q=`), Gemini
     (`gemini.google.com/app`, opens without a prompt, see Decisions).
-- `[ ]` `web/src/components/DeepDivePanel.tsx`: prompt-type chips and destination
+- `[x]` `web/src/components/DeepDivePanel.tsx`: prompt-type chips and destination
   buttons (Claude · ChatGPT · Gemini · Copy). Every destination also copies the prompt
   to the clipboard.
-- `[ ]` Panel shown below the rating buttons, once the answer has been revealed, on
+- `[x]` Panel shown below the rating buttons, once the answer has been revealed, on
   both study screens (`study/[deckId]` and `sessions/[sessionId]/study`). On the
   session screen the deck comes from `useDecks()` matched by `card.deck_id`.
 
@@ -54,7 +54,9 @@ Rough value/effort and dependencies for each item.
   effort.* The deck and session study screens duplicate the flip, keyboard and rating
   logic. Also a chance to move the session page's inline `useMutation` + `api.post` to
   hooks/services and fix the existing ESLint errors (`useState(Date.now())`, `setState`
-  in effects).
+  in effects). The session screen still uses the old always-dark styling
+  (`bg-gray-950`), so in light mode the deep-dive panel looks lighter than the page
+  around it. Unifying both screens fixes that.
 - `[ ]` **Exclude deep-dive time from `response_ms`.** *Medium value, low effort.* Pause
   or subtract the timer when a deep-dive link is clicked. Should land before the Stats
   page.

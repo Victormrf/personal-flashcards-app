@@ -8,6 +8,7 @@ import { useSubmitReview } from "@/hooks/useReviews";
 import { Card, Deck } from "@/types";
 import api from "@/lib/api";
 import { formatCardText } from "@/lib/formatCardText";
+import DeepDivePanel from "@/components/DeepDivePanel";
 import { useQuery } from "@tanstack/react-query";
 
 const RATINGS = [
@@ -255,6 +256,9 @@ export default function StudyPage() {
               ))}
             </div>
           )}
+
+          {/* AI deep dive */}
+          {hasRevealed && <DeepDivePanel front={card.front} back={card.back} deck={deck} />}
         </div>
       </main>
     </div>
