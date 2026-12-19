@@ -95,10 +95,15 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
-	r.Use(middleware.CORS)
+	r.Use(middleware.CORS(cfg.CORSOrigin))
 	r.Use(middleware.PrometheusMiddleware)
 
 	// Public routes — no JWT required
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok"}`))
+	})
 	r.Handle("/metrics", promhttp.Handler())
 	r.Post("/api/v1/auth/register", authH.Register)
 	r.Post("/api/v1/auth/login",    authH.Login)
