@@ -1,0 +1,8 @@
+.env
+.env.*
+docker-compose.yml
+prometheus.yml
+api.http
+.git
+.gitignore
+*.md
