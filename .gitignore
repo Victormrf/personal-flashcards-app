@@ -11,3 +11,15 @@
 
 # sqlc generated files (optional — some teams commit these, some don't)
 # db/*.go
+
+# Agent skills (installed locally per project; restore via `npx skills install`)
+.agents/skills/
+.claude/skills/
+.gemini/skills/
+.codex/skills/
+.cursor/skills/
+.github/skills/
+.opencode/skills/
+.windsurf/skills/
+.cline/skills/
+.roo/skills/
