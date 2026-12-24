@@ -1,2 +1,11 @@
 # Exclude vendored agent skills (HTML/Python assets) from GitHub's language statistics
 .agents/skills/** linguist-vendored
+.claude/skills/** linguist-vendored
+.gemini/skills/** linguist-vendored
+.codex/skills/** linguist-vendored
+.cursor/skills/** linguist-vendored
+.github/skills/** linguist-vendored
+.opencode/skills/** linguist-vendored
+.windsurf/skills/** linguist-vendored
+.cline/skills/** linguist-vendored
+.roo/skills/** linguist-vendored

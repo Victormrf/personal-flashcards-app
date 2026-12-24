@@ -1,12 +1,19 @@
 {
-  "version": 2,
   "skills": {
     "diagram-design": {
-      "source": "cathrynlavery/diagram-design",
       "commit": "795eec47fd376e5dda0b9e056a49520060cd2f13",
-      "sourceType": "github",
+      "computedHash": "d48c9ab592486435222c760c347b99e6e27d89b103aaf6b2808b2dec2b57d466",
       "skillPath": "skills/diagram-design/SKILL.md",
-      "computedHash": "d48c9ab592486435222c760c347b99e6e27d89b103aaf6b2808b2dec2b57d466"
+      "source": "cathrynlavery/diagram-design",
+      "sourceType": "github"
+    },
+    "unslop-ui": {
+      "commit": "b3338b7d4a4c193cd49ed13569fba6a7e5d91042",
+      "computedHash": "bca7d731d5dda09a73724c8dd65e4826f14686d28a5a981f61a938fc78ae5b97",
+      "skillPath": "skills/unslop-ui/SKILL.md",
+      "source": "felipebasurto/unslop-ui",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
