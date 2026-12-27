@@ -14,7 +14,10 @@
 
 # Agent skills (installed locally per project; restore via `npx skills install`)
 .agents/skills/
-.claude/skills/
+.claude/skills/*
+# ...except our own skills, which are versioned with the app (see CLAUDE.md).
+# A trailing /* (not /) is needed, because git can't re-include files inside an ignored directory.
+!.claude/skills/recall-cards/
 .gemini/skills/
 .codex/skills/
 .cursor/skills/
