@@ -34,6 +34,18 @@ export function useCreateCard(deckId: string) {
   });
 }
 
+export function useBatchCreateCards(deckId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (params: CreateCardParams[]) => cardService.batchCreate(deckId, params),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cardKeys.deck(deckId) });
+      queryClient.invalidateQueries({ queryKey: cardKeys.due() });
+    },
+  });
+}
+
 export function useDeleteCard(deckId: string) {
   const queryClient = useQueryClient();
 

@@ -8,20 +8,21 @@ Victor is learning: explain *why* when making architectural choices, keep change
 ## Stack
 - **Backend (`api/`)**: Go, Chi router, PostgreSQL, sqlc (SQL → typed Go; NOT an ORM), golang-migrate, Redis (cache-aside), Prometheus + Grafana, Resend (email).
 - **Frontend (`web/`)**: Next.js (App Router), TypeScript, Tailwind CSS, React Query (`@tanstack/react-query`), Axios, lucide-react.
-- **Infra (local)**: `docker-compose.yml` with postgres, redis, prometheus, grafana.
+- **Infra (local)**: `api/docker-compose.yml` with postgres, redis, prometheus, grafana.
 - **Deploy plan (free tier)**: Vercel (web), Render (Go API, `render.yaml`), Neon (Postgres), Upstash (Redis), Grafana Cloud (or skip Prometheus/Grafana in prod).
 
 ## Running locally (Windows / PowerShell)
 ```powershell
-docker compose up -d                       # postgres (host port 5434), redis, prometheus, grafana
-# migrations (DATABASE_URL comes from api/.env)
 cd api
+docker compose up -d                       # postgres (host port 5433), redis :6379, prometheus :9090, grafana :3001
+# migrations (DATABASE_URL comes from api/.env)
 migrate -path migrations -database "$env:DATABASE_URL" up
 go run cmd/api/main.go                     # API on :8080  (base: /api/v1)
 cd ../web
 npm run dev                                # web on :3000
 ```
-- Postgres for this project is on host port **5434** (5433 is taken by the marketplace project's Postgres, 5432 by a local Windows Postgres). Keep docker-compose and `api/.env` in sync.
+- Postgres for this project is on host port **5433** (5432 is taken by a local Windows Postgres). The marketplace project's Postgres may also use 5433, so don't run both at once. Keep `api/docker-compose.yml` and `api/.env` in sync.
+- If `bind: Only one usage of each socket address` on :8080: an earlier API instance (often a `go run` in another terminal) is still running. Find it with `Get-NetTCPConnection -LocalPort 8080 -State Listen` (`OwningProcess` = PID) and stop it.
 - If `password authentication failed`: another Postgres owns the port. Check `docker ps`, stop the conflicting container, then `docker compose down --remove-orphans && docker compose up -d --force-recreate`.
 - After editing any `db/query/*.sql` or a migration → run `sqlc generate`. Never hand-edit generated files in `api/db/`.
 - Manual API testing: `api/api.http` (REST Client). Login first to populate `@authToken`.
@@ -64,7 +65,7 @@ Rules:
 Public: `POST /auth/register`, `POST /auth/login`, `GET /metrics`.
 Protected (JWT):
 - `GET /study` (`?deck_id=`), `POST /cards/{id}/review`, `DELETE /cards/{id}`
-- `GET/POST /decks`, `GET/DELETE /decks/{id}`, `GET /decks/{id}/cards`, `POST /decks/{id}/cards`, `POST /decks/{id}/cards/batch` (import, max 500, via `unnest`), `PUT /decks/{id}/sources`, `GET /categories`
+- `GET/POST /decks`, `GET/DELETE /decks/{id}`, `GET /decks/{id}/cards`, `POST /decks/{id}/cards`, `POST /decks/{id}/cards/batch` (import and bulk-add, max 1500, via `unnest`), `PUT /decks/{id}/sources`, `GET /categories`
 - `GET/POST /sessions`, `GET/DELETE /sessions/{id}`, `PATCH /sessions/{id}/name`, `PUT /sessions/{id}/decks`, `GET /sessions/{id}/study`
 
 ### Migrations
@@ -102,7 +103,7 @@ Rules:
 
 ## Product decisions already made
 - Decks have an optional **category** (deterministic colour per category) and editable **sources** (label + optional URL), also settable on creation/import.
-- **Import** from Anki exports via the batch endpoint (max 500 cards per request).
+- **Import** from Anki exports via the batch endpoint (max 1500 cards per request, `MAX_BATCH_CARDS` in `cardService.ts` mirrors the handler).
 - **Persistent study sessions**: a named set of decks; due cards merged by `due_at`; editable page at `sessions/[sessionId]`.
 - Dashboard "Study" for a single deck must only show that deck's due cards (`?deck_id=`).
 

@@ -24,3 +24,4 @@ phase, so the plan and its progress live next to the code they describe.
 | # | Initiative | Status |
 |---|---|---|
 | [001](001-card-deep-dive-prompt.md) | AI deep-dive prompt on the study screen | Phase 1 delivered (PR #__) |
+| [002](002-bulk-add-cards-to-deck.md) | Bulk-add cards to an existing deck | Phase 1 in progress (`feature/bulk-add-cards`) |
