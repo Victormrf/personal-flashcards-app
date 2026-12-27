@@ -36,7 +36,7 @@ deck that already exists.
 
 ## Phase 1 — bulk-add panel on the deck page (frontend only)
 
-Status: `[~]` in progress (`feature/bulk-add-cards`)
+Status: `[x]` delivered (PR #34, `feature/bulk-add-cards`)
 
 Step by step, following the page → hooks → services layering:
 
@@ -90,7 +90,7 @@ Step by step, following the page → hooks → services layering:
    - Don't change `handleCreateCard`, the sources block, the cards list or the delete
      modal.
    - Optional: update the empty-state copy ("Add your first card, or paste many at once").
-4. `[ ]` **Manual test checklist**
+4. `[x]` **Manual test checklist**
    - Paste 3 tab-separated lines → preview shows 3 → submit → list updates without reload.
    - Paste `;` and `,` separated lines; lines with `#` comments; a line without a
      delimiter (counted as skipped).
@@ -99,9 +99,9 @@ Step by step, following the page → hooks → services layering:
    - Over-limit input → submit disabled with a message.
    - Open `/study/{deckId}` right after → the new cards are due.
    - Light/dark mode, 375px width, keyboard-only use (Tab/Enter).
-5. `[ ]` **Checks:** `npx tsc --noEmit` and `npm run build` in `web/`. `go build ./...` isn't
+5. `[x]` **Checks:** `npx tsc --noEmit` and `npm run build` in `web/`. `go build ./...` isn't
    needed unless the limit constant is changed.
-6. `[ ]` **Docs:** fix the batch limit in `CLAUDE.md` if it changes, and mark this phase
+6. `[x]` **Docs:** fix the batch limit in `CLAUDE.md` if it changes, and mark this phase
    `[x]` with the PR number in this file and in the index.
 
 Branch: `feature/bulk-add-cards`. This backlog file goes in the same branch and PR as
