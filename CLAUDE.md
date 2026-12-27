@@ -127,5 +127,6 @@ Rules:
 - Preserve the layer boundaries above; make minimal, focused changes.
 - Ask before adding a dependency, changing an API contract, or editing an applied migration.
 - Run `go build ./...` / `go test ./...` in `api/` and `npm run build` (or `npx tsc --noEmit`) in `web/` after changes.
+- **Agent skill `recall-cards`** (`.claude/skills/recall-cards/`) generates importable interview-prep cards. Its format rules mirror `lib/parseAnkiFile.ts` and `lib/formatCardText.ts`: when either changes, update the skill in the same PR (a copy also lives in Victor's personal skills repo).
 - Testing style: interface-driven tests with fakes for repositories; SM-2 tested as a pure function.
 - Documentation lives in Victor's Obsidian vault under `1 - ZETTELKASTEN/Projects/Flashcard/` (Architecture, System Design incl. Caching / Prometheus + Grafana / Weekly Summary Scheduler, Git, Frontend) plus `Go/`, `Frontend/NextJS/`, `DevOps/` and `Patterns/` (Repository, Dependency Injection, Pure Function, Interface-Driven Testing, Middleware Chain). When a significant design decision is made, suggest a note to add there.
