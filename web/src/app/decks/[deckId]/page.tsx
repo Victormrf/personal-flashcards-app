@@ -6,6 +6,7 @@ import { ExternalLink, Link2, Plus, Trash2, BookOpen, ArrowLeft, X } from "lucid
 import { DeckSource } from "@/types";
 import { useDeck, useDeleteDeck, useUpdateSources  } from "@/hooks/useDeck";
 import { useCards, useCreateCard, useDeleteCard } from "@/hooks/useCards";
+import BulkAddCards from "@/components/BulkAddCards";
 
 export default function DeckDetailPage() {
   const { deckId } = useParams<{ deckId: string }>();
@@ -14,6 +15,7 @@ export default function DeckDetailPage() {
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [addMode, setAddMode] = useState<"single" | "bulk">("single");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showSourceForm, setShowSourceForm] = useState(false);
   const [sourceLabel, setSourceLabel]       = useState("");
@@ -204,7 +206,36 @@ export default function DeckDetailPage() {
         {/* Add card form */}
         {showForm && (
           <div className="bg-white dark:bg-[#222225] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 mb-8 shadow-sm space-y-4">
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">New Card</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
+                {addMode === "single" ? "New Card" : "New Cards"}
+              </h3>
+              <div className="flex gap-1 bg-slate-100 dark:bg-slate-900/60 rounded-full p-1">
+                <button
+                  onClick={() => setAddMode("single")}
+                  className={`text-xs font-bold px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+                    addMode === "single"
+                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  One card
+                </button>
+                <button
+                  onClick={() => setAddMode("bulk")}
+                  className={`text-xs font-bold px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+                    addMode === "bulk"
+                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  Many cards
+                </button>
+              </div>
+            </div>
+            {addMode === "bulk" ? (
+              <BulkAddCards deckId={deckId} onCancel={() => setShowForm(false)} />
+            ) : (
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Front</label>
@@ -242,6 +273,7 @@ export default function DeckDetailPage() {
                 </button>
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -257,7 +289,7 @@ export default function DeckDetailPage() {
           <div className="text-center py-16 text-slate-400 dark:text-slate-500 bg-white dark:bg-[#222225]/40 border border-slate-200/50 dark:border-slate-800/50 rounded-2xl shadow-sm">
             <BookOpen size={36} className="mx-auto mb-4 opacity-40 text-indigo-500" />
             <p className="font-bold text-slate-800 dark:text-white text-base">No cards yet</p>
-            <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">Add your first card to start studying</p>
+            <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">Add your first card, or paste many at once</p>
           </div>
         )}
 

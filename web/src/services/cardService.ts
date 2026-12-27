@@ -1,6 +1,8 @@
 import api from "@/lib/api";
 import { Card } from "@/types";
 
+export const MAX_BATCH_CARDS = 1500;
+
 export interface CreateCardParams {
   front: string;
   back: string;
@@ -16,7 +18,7 @@ export const cardService = {
   create: (deckId: string, params: CreateCardParams): Promise<Card> =>
     api.post(`/decks/${deckId}/cards`, params).then((r) => r.data),
 
-  batchCreate: (deckId: string, cards: CreateCardParams[]): Promise<void> =>
+  batchCreate: (deckId: string, cards: CreateCardParams[]): Promise<{ created: number }> =>
     api.post(`/decks/${deckId}/cards/batch`, { cards }).then((r) => r.data),
 
   delete: (cardId: string): Promise<void> =>
