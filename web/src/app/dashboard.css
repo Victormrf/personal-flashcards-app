@@ -1,41 +1,40 @@
-/* Dashboard: the cabinet. Each deck is a drawer; the cards that are due
-   stick up out of it, and the handle starts the review. */
+/* Dashboard: each deck is a drawer, loose on the page; the cards that are
+   due stick up out of it, and the handle starts the review. */
 
 @layer components {
-  /* Category tabs on top of the cabinet */
+  /* Category filter: loose index tabs above the drawers */
   .db-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 0 14px;
+    gap: 6px;
+    margin-bottom: 18px;
   }
   .db-tabs button {
-    padding: 9px 16px 8px;
-    border-radius: 9px 9px 0 0;
+    padding: 8px 16px 7px;
+    border-radius: 9px;
     font-weight: 500;
     background: var(--panel);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--line);
     cursor: pointer;
-    transition: color 0.2s, background-color 0.2s;
+    transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
   }
   .db-tabs button:hover {
     color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
   }
   .db-tabs button[aria-pressed="true"] {
-    background: var(--cab);
-    color: var(--tab-ink);
+    background: var(--ink);
+    color: var(--room);
+    box-shadow: none;
   }
 
+  /* The drawers sit loose on the page: the grid has no cabinet body */
   .db-cabinet {
     display: grid;
-    gap: 12px;
-    padding: 16px;
-    border-radius: 14px;
-    background: var(--cab);
-    box-shadow: inset 0 1px 0 var(--hi), 0 20px 34px -20px var(--sh);
-    transition: background-color 0.35s;
+    gap: 18px;
   }
-  /* A message inside the cabinet (loading, empty, error) */
+  /* A message where the drawers would be (loading, empty, error) */
   .db-note {
     grid-column: 1 / -1;
     padding: 26px 18px;
@@ -45,17 +44,30 @@
     text-align: center;
   }
 
-  /* One drawer: the dark slot with the cards, and the front panel */
+  /* One drawer: the dark slot with the cards, and the front panel.
+     Each casts its own shadow, so it reads as an object on the page. */
   .db-drawer {
     position: relative;
     display: flex;
     flex-direction: column;
     padding-top: 26px;
-    overflow: hidden;
     border-radius: 9px;
     background: var(--slot);
-    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35);
-    transition: background-color 0.35s;
+    box-shadow:
+      inset 0 3px 8px rgba(0, 0, 0, 0.35),
+      0 0 0 1px var(--drawer-edge),
+      0 14px 24px -14px var(--sh);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.4s, background-color 0.35s;
+  }
+  /* Pointed at: the drawer comes forward (bigger, raised, deeper shadow) */
+  .db-drawer:hover,
+  .db-drawer:focus-within {
+    z-index: 2;
+    transform: translateY(-6px) scale(1.04);
+    box-shadow:
+      inset 0 3px 8px rgba(0, 0, 0, 0.35),
+      0 0 0 1px var(--drawer-edge),
+      0 30px 40px -18px var(--sh);
   }
   .db-card {
     position: absolute;
@@ -66,7 +78,7 @@
     border-radius: 5px 5px 0 0;
     background: var(--paper);
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.3);
-    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
   }
   .db-card.tab::before {
     content: "";
@@ -78,10 +90,10 @@
     border-radius: 4px 4px 0 0;
     background: var(--k);
   }
-  /* Opening the drawer a little lifts the due cards */
+  /* ...and opens: the due cards rise out of it, the front ones most */
   .db-drawer:hover .db-card,
   .db-drawer:focus-within .db-card {
-    transform: translateY(calc(var(--i) * -0.7px));
+    transform: translateY(calc(-8px - var(--i) * 2.2px));
   }
   .db-front {
     flex: 1;
@@ -91,11 +103,13 @@
     gap: 12px;
     min-height: 156px;
     padding: 15px 16px 14px;
-    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.4s;
   }
+  /* ...while the front slides out towards you, showing more of the slot */
   .db-drawer:hover .db-front,
   .db-drawer:focus-within .db-front {
-    transform: translateY(5px);
+    transform: translateY(12px);
+    box-shadow: inset 0 1px 0 var(--hi), 0 -6px 12px rgba(0, 0, 0, 0.3);
   }
   .db-front .rc-handle {
     align-self: center;
@@ -154,15 +168,16 @@
   }
 
   @media (max-width: 519px) {
-    .db-tabs {
-      padding: 0 6px 6px;
-    }
     .db-tabs button {
-      padding: 7px 11px;
-      border-radius: 8px;
+      padding: 7px 11px 6px;
     }
     .db-cabinet {
-      padding: 12px;
+      gap: 22px;
+    }
+    /* No hover on touch screens; keep the lift small so it stays on screen */
+    .db-drawer:hover,
+    .db-drawer:focus-within {
+      transform: translateY(-4px) scale(1.02);
     }
     .db-slip {
       transform: none;

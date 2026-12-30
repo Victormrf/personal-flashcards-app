@@ -20,6 +20,7 @@
   --drawer: #a9c3b3;        /* drawer front, top of gradient */
   --drawer2: #98b5a4;       /* drawer front, bottom of gradient */
   --slot: #4d6a5c;          /* inside of an open drawer */
+  --drawer-edge: transparent; /* outline that keeps a drawer apart from the room */
   --metal: #eef1ec;         /* label holder and handle, light edge */
   --metal2: #8d9a93;        /* label holder and handle, dark edge */
   --handle-ink: #1c2b25;    /* text on a metal handle */
@@ -66,6 +67,7 @@
   --drawer: #2f4c40;
   --drawer2: #263f35;
   --slot: #08100d;
+  --drawer-edge: #22352d;   /* the slot is almost the room colour in dark */
   --metal: #cdbb88;
   --metal2: #7a6d48;
   --handle-ink: #1c2b25;
