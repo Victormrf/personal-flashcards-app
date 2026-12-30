@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { formatCardText } from "@/lib/formatCardText";
 import { sessionKeys } from "@/hooks/useSession";
 import { useDecks } from "@/hooks/useDeck";
+import { Card } from "@/types";
 import DeepDivePanel from "@/components/DeepDivePanel";
 
 const RATINGS = [
@@ -29,11 +30,22 @@ export default function SessionStudyPage() {
   const [hasRevealed, setHasRevealed]   = useState(false);
   const [startTime, setStartTime]       = useState(Date.now());
   const [sessionDone, setSessionDone]   = useState(false);
+  // Copy of the due cards taken when the session starts. Each review refetches
+  // the due list without the reviewed card; indexing into that shrinking list
+  // would skip cards.
+  const [cards, setCards]               = useState<Card[] | null>(null);
 
-  const { data: cards, isLoading, isError, refetch } = useSessionDueCards(sessionId);
+  const { data: dueCards, isFetching, isError, refetch } = useSessionDueCards(sessionId);
   // A session mixes decks: the deck list gives each card's name/category/sources
   // to the deep-dive prompt. Optional — the panel works without it.
   const { data: decks } = useDecks();
+
+  // Wait for the fetch to finish so the copy never comes from an old cached list
+  useEffect(() => {
+    if (dueCards && !isFetching && cards === null) {
+      setCards(dueCards);
+    }
+  }, [dueCards, isFetching, cards]);
 
   const reviewMutation = useMutation({
     mutationFn: ({ cardId, rating }: { cardId: string; rating: number }) =>
@@ -77,15 +89,7 @@ export default function SessionStudyPage() {
 
   useEffect(() => { setStartTime(Date.now()); }, [currentIndex]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (isError) {
+  if (isError && !cards) {
     return (
       <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4 text-white">
         <p role="alert">Could not load this study session.</p>
@@ -102,8 +106,16 @@ export default function SessionStudyPage() {
     );
   }
 
-  if (sessionDone || !cards || cards.length === 0) {
-    const reviewedCount = cards?.length ?? 0;
+  if (!cards) {
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (sessionDone || cards.length === 0) {
+    const reviewedCount = cards.length;
     return (
       <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4">
         <p className="text-4xl">🎉</p>
