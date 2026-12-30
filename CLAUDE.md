@@ -80,9 +80,10 @@ app/                       pages (JSX + local UI state only)
   login/ decks/new/ decks/[deckId]/ study/[deckId]/ import/
   sessions/new/ sessions/[sessionId]/ sessions/[sessionId]/study/
 hooks/useDeck.ts, useSession.ts      React Query hooks (queries, mutations, invalidation)
+components/study/          study screen parts shared by both study pages
 services/deckService.ts, sessionService.ts   axios calls only
 lib/api.ts                 the ONLY axios instance (JWT interceptor, 401 → /login)
-lib/categoryColor.ts       deterministic category colour (djb2 hash → HSL)
+lib/categoryColor.ts       deterministic category colour (djb2 hash → curated palette)
 lib/parseAnkiFile.ts       Anki export import
 types/index.ts             User, Deck, DeckSource, Card, ReviewLog, StudySession
 ```
@@ -90,15 +91,21 @@ Rules:
 - Pages contain JSX and `useState` for client state only. Server state lives in React Query hooks; no `useEffect` fetching.
 - Hooks own `useQuery`/`useMutation` and cache invalidation. Query keys are centralised (`deckKeys`, `sessionKeys`) — reuse them, don't inline new strings.
 - Services own the axios calls. Never call `api.post` from components, never create a second axios instance, never set Authorization headers manually.
-- Don't touch `localStorage` outside `lib/api.ts` (token).
+- Don't touch `localStorage` outside `lib/api.ts` (token). The one exception is the `theme` key: `lib/theme.ts` and the pre-paint `THEME_BOOT` script in `layout.tsx`.
 - Use `<a>` (not Next `Link`) for external links (`Link` has no `rel` prop → TS error).
 - Always handle loading, empty and error states.
 - When editing an existing page, **preserve the existing logic and JSX structure**; add only what's needed (Victor had unclosed-`div` problems when whole returns were rewritten).
 
 ### Style conventions
-- Tailwind only, every colour has a `dark:` variant. Primary action `bg-indigo-600 hover:bg-indigo-500`.
-- Rounded-full buttons, `rounded-2xl/3xl` cards, `transition-all` on interactive elements, `disabled:opacity-50`, loading text via `isPending`.
-- Study screen is the most important: keyboard shortcuts **1–4** map to ratings **1/3/4/5**, Space flips the card, the card flip uses CSS 3D transforms — don't break them. It also shows the deck's sources.
+Theme: **Card Catalogue**, a 1960s library card catalogue (decks are enamel drawers with metal label holders, cards are typed index cards, the primary colour is a burgundy date stamp). Sage enamel in light mode, bottle green and brass in dark. The same objects in both modes.
+- **Colours are variables** in `app/globals.css` (`:root` = light, `.dark` = dark), exposed as Tailwind tokens: `bg-room`, `text-ink`, `text-mute`, `border-line`, `bg-panel`, `bg-paper`, `text-accent`, `bg-card`, `text-card-ink`, `text-card-mute`, `border-card-rule`, `text-ok`... A token already switches with the theme, so don't add `dark:` variants and don't use raw Tailwind palette colours (`indigo-600`, `slate-500`).
+- **Fonts**: Jost for the interface (`font-sans`), Courier Prime for anything typed on a card (`font-typed`), both via `next/font/google` in `layout.tsx`.
+- **Reusable pieces** are `rc-*` classes in `globals.css` (`@layer components`): `rc-btn` / `rc-btn-primary` (stamp red, the main action) / `rc-btn-danger` / `rc-btn-ghost`, `rc-icon-btn`, `rc-link`, `rc-back`, `rc-ref` (underlined source link), `rc-chip`, `rc-card` + `rc-card-head` (index card with the red rule), `rc-field` + `rc-label` (typed form fields), `rc-error` / `rc-success`, `rc-loading`, `rc-holder`, `rc-handle`, `rc-slip`, `rc-folder`, `rc-pick`, `rc-stamp`. Layout and spacing stay as Tailwind utilities in the JSX. Dashboard-only CSS is in `app/dashboard.css` (`db-*`), study-only in `components/study/study.css` (`st-*`).
+- Buttons are 8px-rounded, cards 10px, the cabinet 14px. `disabled:opacity-50` is built into `rc-btn`; loading text via `isPending`.
+- Category colours come from `categoryColor()`: a curated list, each readable with white text (4.5:1). Don't go back to free HSL hues.
+- Body text must keep 4.5:1 contrast in both modes. Animations are switched off under `prefers-reduced-motion`.
+- Study cards are dark in dark mode; the cream alternative is commented in the `.dark` block of `globals.css`.
+- Study screen is the most important: keyboard shortcuts **1–4** map to ratings **1/3/4/5** (only after the answer was revealed), Space flips the card, the card flip uses CSS 3D transforms — don't break them. It also shows the deck's sources. Shared presentational parts live in `components/study/` (index card stage, drawer controls, progress ticks, end screen); each study page keeps its own data logic.
 - Mobile-first (375px works without horizontal scroll).
 
 ## Product decisions already made
