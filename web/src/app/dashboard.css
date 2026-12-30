@@ -1,0 +1,153 @@
+/* Dashboard: the cabinet. Each deck is a drawer; the cards that are due
+   stick up out of it, and the handle starts the review. */
+
+@layer components {
+  /* Category tabs on top of the cabinet */
+  .db-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 14px;
+  }
+  .db-tabs button {
+    padding: 9px 16px 8px;
+    border-radius: 9px 9px 0 0;
+    font-weight: 500;
+    background: var(--panel);
+    color: var(--mute);
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s;
+  }
+  .db-tabs button:hover {
+    color: var(--ink);
+  }
+  .db-tabs button[aria-pressed="true"] {
+    background: var(--cab);
+    color: var(--tab-ink);
+  }
+
+  .db-cabinet {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--cab);
+    box-shadow: inset 0 1px 0 var(--hi), 0 20px 34px -20px var(--sh);
+    transition: background-color 0.35s;
+  }
+  /* A message inside the cabinet (loading, empty, error) */
+  .db-note {
+    grid-column: 1 / -1;
+    padding: 26px 18px;
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--ink);
+    text-align: center;
+  }
+
+  /* One drawer: the dark slot with the cards, and the front panel */
+  .db-drawer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-top: 26px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--slot);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.35s;
+  }
+  .db-card {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: var(--y);
+    height: 60px;
+    border-radius: 5px 5px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.3);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .db-card.tab::before {
+    content: "";
+    position: absolute;
+    left: var(--x);
+    top: -5px;
+    width: 42px;
+    height: 6px;
+    border-radius: 4px 4px 0 0;
+    background: var(--k);
+  }
+  /* Opening the drawer a little lifts the due cards */
+  .db-drawer:hover .db-card,
+  .db-drawer:focus-within .db-card {
+    transform: translateY(calc(var(--i) * -0.7px));
+  }
+  .db-front {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 156px;
+    padding: 15px 16px 14px;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .db-drawer:hover .db-front,
+  .db-drawer:focus-within .db-front {
+    transform: translateY(5px);
+  }
+  .db-front .rc-handle {
+    align-self: center;
+    min-width: 160px;
+  }
+  .db-new .db-front {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--drawer2);
+    font-weight: 500;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  /* "Date due" slip, top right */
+  .db-slip {
+    align-self: start;
+    transform: rotate(1.1deg);
+  }
+  .db-slip .rc-slip-row {
+    grid-template-columns: 1fr 92px;
+    transition: background-color 0.2s;
+  }
+  .db-slip a.rc-slip-row:hover {
+    background: rgba(163, 40, 63, 0.08);
+  }
+  .db-slip .rc-slip-row > span {
+    padding: 10px 12px 7px 18px;
+  }
+  .db-slip .rc-slip-date {
+    border-left: 1px solid var(--rule);
+    font-size: 16px;
+  }
+  .db-slip p {
+    padding: 12px 18px 4px;
+    font-size: 15px;
+  }
+
+  @media (max-width: 519px) {
+    .db-tabs {
+      padding: 0 6px 6px;
+    }
+    .db-tabs button {
+      padding: 7px 11px;
+      border-radius: 8px;
+    }
+    .db-cabinet {
+      padding: 12px;
+    }
+    .db-slip {
+      transform: none;
+    }
+  }
+}

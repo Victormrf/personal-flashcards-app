@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { categoryColor } from "@/lib/categoryColor";
 import { useDecks, useCategories } from "@/hooks/useDeck";
 import { useDueCounts } from "@/hooks/useCards";
-import { BookOpen, Plus, Upload } from "lucide-react";
+import { Plus, Upload, X } from "lucide-react";
 import { useSessions, useDeleteSession } from "@/hooks/useSession";
-import { StudySession } from "@/types";
-import { Layers, Trash2 } from "lucide-react";
+import "./dashboard.css";
 
 // A study round has at most 20 cards (the limit in the API's GetDueCards),
 // so bigger backlogs are shown as "20+"
@@ -18,16 +16,21 @@ const STUDY_ROUND_SIZE = 20;
 const formatDue = (due: number) =>
   due > STUDY_ROUND_SIZE ? `${STUDY_ROUND_SIZE}+ due` : `${due} due`;
 
+// Small stable number per deck, so its cards' tabs keep their place
+const seed = (id: string) => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+
+// The due-date stamps on the slip are slightly crooked, like real ones
+const STAMP_TILT = [-5, 3, -2, 6, -4, 2];
+
 export default function DashboardPage() {
-  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
-  const { data: decks, isLoading } = useDecks();
-  const { data: dueCounts } = useDueCounts();
+  const { data: decks, isLoading, isError } = useDecks();
+  const { data: dueCounts, isError: dueCountsError } = useDueCounts();
   const { data: categories } = useCategories();
 
   const { data: sessions, isLoading: sessionsLoading, isError: sessionsError } = useSessions();
-const deleteSession = useDeleteSession();
+  const deleteSession = useDeleteSession();
 
   const totalDue = Object.values(dueCounts ?? {}).reduce((sum, n) => sum + n, 0);
 
@@ -35,83 +38,127 @@ const deleteSession = useDeleteSession();
     ? decks?.filter((d) => d.category === activeCategory)
     : decks;
 
+  // The slip lists the decks with cards due, most first
+  const dueDecks = dueCounts
+    ? (decks ?? [])
+        .filter((d) => (dueCounts[d.id] ?? 0) > 0)
+        .sort((a, b) => dueCounts[b.id] - dueCounts[a.id])
+    : [];
+
+  const deckCategory = (deckId: string) => decks?.find((d) => d.id === deckId)?.category ?? "";
+
   return (
     <div className="flex-1 w-full flex flex-col justify-start">
-      <main className="max-w-6xl w-full mx-auto px-6 py-12 flex-1">
+      <main className="max-w-[1160px] w-full mx-auto px-[18px] sm:px-8 pt-3 sm:pt-[18px] pb-11 flex-1">
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
+        {/* Header: title, actions, sessions — and the "Date due" slip */}
+        <div className="grid gap-8 md:grid-cols-[1fr_minmax(290px,340px)] md:gap-11 mb-[34px]">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Your Decks
-              </h1>
-              {totalDue > 0 && (
-                <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-xs px-3 py-1 rounded-full font-bold shadow-sm">
-                  {totalDue} due
-                </span>
-              )}
-            </div>
-            <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm">
-              Master your knowledge, one card at a time.
+            <h1 className="font-medium text-[clamp(38px,6vw,56px)] tracking-[-0.03em] leading-none">
+              Your decks
+            </h1>
+            <p className="text-mute text-lg mt-2.5 mb-5">
+              {dueCounts
+                ? totalDue === 0
+                  ? "Nothing is due today."
+                  : `${totalDue} card${totalDue !== 1 ? "s are" : " is"} due today.`
+                : dueCountsError
+                  ? "Couldn't count the cards due today."
+                  : "Counting the cards due today..."}
             </p>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href="/decks/new" className="rc-btn rc-btn-primary">
+                <Plus size={18} />
+                New deck
+              </Link>
+              <Link href="/import" className="rc-btn">
+                <Upload size={18} />
+                Import deck
+              </Link>
+            </div>
+
+            {/* Study Sessions */}
+            <div className="flex items-center gap-[18px] mt-8 mb-5">
+              <h2 className="text-lg font-semibold">Study sessions</h2>
+              <Link href="/sessions/new" className="rc-link text-[15.5px]">
+                <Plus size={17} />
+                New session
+              </Link>
+            </div>
+            {sessionsLoading && (
+              <p className="text-mute">Loading study sessions...</p>
+            )}
+            {sessionsError && (
+              <p className="rc-error" role="alert">
+                Could not load study sessions. Please refresh the page.
+              </p>
+            )}
+            {sessions && sessions.length === 0 && (
+              <p className="text-mute">
+                No sessions yet. A session lets you study several decks together.
+              </p>
+            )}
+            {sessions && sessions.length > 0 && (
+              <div className="flex flex-wrap gap-x-3 gap-y-5 pt-2">
+                {sessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className="rc-folder group pr-9"
+                    style={{ "--k": categoryColor(deckCategory(session.deck_ids[0] ?? "")) } as React.CSSProperties}
+                  >
+                    <Link href={`/sessions/${session.id}`} className="block after:absolute after:inset-0">
+                      {session.name}
+                      <small className="block text-paper-mute text-[14.5px] font-normal mt-0.5">
+                        {session.deck_ids.length} deck{session.deck_ids.length !== 1 ? "s" : ""}
+                      </small>
+                    </Link>
+                    <button
+                      onClick={() => deleteSession.mutate(session.id)}
+                      className="absolute z-10 top-1.5 right-1.5 p-1.5 rounded-full text-paper-mute hover:text-stamp hover:bg-[rgba(163,40,63,0.08)] transition-all cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                      aria-label={`Delete session ${session.name}`}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/import"
-              className="inline-flex items-center gap-2 border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/50 dark:bg-indigo-950/30 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-bold py-3 px-5 rounded-full text-xs transition-all cursor-pointer shadow-sm"
-            >
-              <Upload size={14} className="text-indigo-600 dark:text-indigo-400" />
-              Import external deck
-            </Link>
-            <Link
-              href="/decks/new"
-              className="inline-flex items-center gap-2 bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold py-3 px-6 rounded-full text-xs transition-all shadow-md shadow-slate-900/10 dark:shadow-indigo-500/10 cursor-pointer"
-            >
-              <Plus size={14} />
-              New Deck
-            </Link>
-            <Link
-              href="/sessions/new"
-              className="inline-flex items-center gap-2 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-bold py-3 px-5 rounded-full text-xs transition-all cursor-pointer"
-            >
-              <Layers size={14} />
-              New Session
-            </Link>
-          </div>
+
+          {/* Date due slip */}
+          <aside className="rc-slip db-slip">
+            <h2 className="rc-slip-title">Date due</h2>
+            {dueCounts === undefined ? (
+              <p className="text-paper-mute">
+                {dueCountsError ? "Due counts are not available right now." : "Checking the drawers..."}
+              </p>
+            ) : dueDecks.length === 0 ? (
+              <p className="text-paper-mute">Nothing due. Every drawer is up to date.</p>
+            ) : (
+              dueDecks.map((deck, i) => (
+                <Link key={deck.id} href={`/study/${deck.id}`} className="rc-slip-row">
+                  <span>{deck.name}</span>
+                  <b className="rc-slip-date">
+                    <i style={{ "--r": `${STAMP_TILT[i % STAMP_TILT.length]}deg` } as React.CSSProperties}>
+                      {formatDue(dueCounts[deck.id])}
+                    </i>
+                  </b>
+                </Link>
+              ))
+            )}
+          </aside>
         </div>
 
-        {/* Category filter bar */}
+        {/* Category tabs */}
         {categories && categories.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-8">
-            <button
-              onClick={() => setActiveCategory(null)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${
-                activeCategory === null
-                  ? "bg-slate-900 dark:bg-indigo-600 text-white shadow-md"
-                  : "bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-              }`}
-            >
+          <div className="db-tabs" role="group" aria-label="Filter by category">
+            <button onClick={() => setActiveCategory(null)} aria-pressed={activeCategory === null}>
               All
             </button>
             {categories.map((cat) => {
-              const colors = categoryColor(cat);
               const isActive = activeCategory === cat;
               return (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(isActive ? null : cat)}
-                  style={isActive ? {
-                    backgroundColor: colors.bg,
-                    color: colors.text,
-                    borderColor: colors.border,
-                  } : undefined}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${
-                    isActive
-                      ? "border shadow-sm"
-                      : "border-transparent bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                  }`}
-                >
+                <button key={cat} onClick={() => setActiveCategory(isActive ? null : cat)} aria-pressed={isActive}>
                   {cat}
                 </button>
               );
@@ -119,167 +166,85 @@ const deleteSession = useDeleteSession();
           </div>
         )}
 
-        {/* Loading */}
-        {isLoading && (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-500 gap-3">
-            <div className="w-8 h-8 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
-            <span className="text-sm font-medium">Loading decks...</span>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {filteredDecks?.length === 0 && !isLoading && (
-          <div className="text-center py-20 px-6 bg-white dark:bg-[#222225]/60 border border-slate-200/60 dark:border-slate-800/60 rounded-3xl max-w-md mx-auto shadow-sm">
-            <div className="w-16 h-16 rounded-full bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto mb-6">
-              <BookOpen size={30} />
+        {/* The cabinet: one drawer per deck */}
+        <div className="db-cabinet min-[520px]:grid-cols-2 min-[760px]:grid-cols-3">
+          {isLoading && (
+            <div className="db-note">
+              <div className="rc-loading" role="status">
+                <div className="rc-loading-cards" aria-hidden="true"><i /><i /><i /></div>
+                Loading decks...
+              </div>
             </div>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2">
-              {activeCategory ? `No decks in "${activeCategory}"` : "No decks yet"}
-            </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mb-8 leading-relaxed">
-              {activeCategory
-                ? "Try a different category or clear the filter."
-                : "Create your first deck of flashcards and start mastering your studies today."}
+          )}
+
+          {isError && (
+            <p className="db-note" role="alert">
+              Could not load your decks. Please refresh the page.
             </p>
-            {!activeCategory && (
-              <Link
-                href="/decks/new"
-                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-full text-sm font-bold transition-all duration-200 shadow-lg shadow-indigo-500/25"
-              >
-                <Plus size={16} />
-                Create First Deck
-              </Link>
-            )}
-          </div>
-        )}
+          )}
 
-        {/* Study Sessions */}
-        {sessionsLoading && (
-          <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">Loading study sessions...</p>
-        )}
-        {sessionsError && (
-          <p className="mb-6 text-sm text-red-600 dark:text-red-400" role="alert">
-            Could not load study sessions. Please refresh the page.
-          </p>
-        )}
-        {sessions && sessions.length > 0 && (
-          <div className="mb-10">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-2">
-                <Layers size={13} />
-                Study Sessions
-              </h2>
-              <Link
-                href="/sessions/new"
-                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors flex items-center gap-1"
-              >
-                <Plus size={12} />
-                New session
-              </Link>
+          {/* Empty state */}
+          {filteredDecks?.length === 0 && !isLoading && (
+            <div className="db-note">
+              <h3 className="text-lg font-semibold">
+                {activeCategory ? `No decks in "${activeCategory}"` : "No decks yet"}
+              </h3>
+              <p className="text-mute mt-1">
+                {activeCategory
+                  ? "Try a different category or clear the filter."
+                  : "Create your first deck, or import one from Anki."}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              {sessions.map((session) => (
-                <div
-                  key={session.id}
-                  className="flex items-center gap-3 bg-white dark:bg-[#0d1527] border border-slate-200 dark:border-slate-800 rounded-full pl-4 pr-2 py-2 group"
-                >
-                  <Link
-                    href={`/sessions/${session.id}`}
-                    className="text-sm font-semibold text-slate-800 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                  >
-                    {session.name}
-                  </Link>
-                  <span className="text-xs text-slate-400 dark:text-slate-600">
-                    {session.deck_ids.length} deck{session.deck_ids.length !== 1 ? "s" : ""}
-                  </span>
-                  <button
-                    onClick={() => deleteSession.mutate(session.id)}
-                    className="text-slate-300 dark:text-slate-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer p-1 rounded-full"
-                    aria-label="Delete session"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* Deck grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {filteredDecks?.map((deck) => {
-            const colors = categoryColor(deck.category);
+            const color = categoryColor(deck.category);
             // undefined while loading or after an error — that is not the same as 0
             const due = dueCounts && (dueCounts[deck.id] ?? 0);
+            // Due cards sticking out of the drawer: one per ~2.4 due, at most 5
+            const sticking = due ? Math.min(5, Math.ceil(due / 2.4)) : 0;
+            const s = seed(deck.id);
             return (
-              <div
-                key={deck.id}
-                onClick={() => router.push(`/decks/${deck.id}`)}
-                className={`relative overflow-hidden bg-white dark:bg-[#222225] border border-slate-200/50 dark:border-slate-800/60 rounded-[32px] p-8 transition-all duration-300 ease-out hover:scale-[1.05] hover:-translate-y-2 cursor-pointer flex flex-col justify-between min-h-[240px]`}
-                style={{
-                  boxShadow: `2px 2px 0px ${colors.bg}`,
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.boxShadow = `10px 10px 0px ${colors.bg}`;
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.boxShadow = `2px 2px 0px ${colors.bg}`;
-                }}
-              >
-                <div>
-                  {/* Category dot — hash-colored, replaces index-based dot */}
+              <article key={deck.id} className="db-drawer">
+                {Array.from({ length: sticking }, (_, i) => (
                   <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center mb-5"
-                    style={{ backgroundColor: colors.bg }}
-                  >
-                    <div
-                      className="w-4 h-4 rounded-full shadow-sm"
-                      style={{ backgroundColor: colors.dot }}
-                    />
-                  </div>
-
-                  {/* Deck name */}
-                  <h3 className="font-extrabold text-xl text-slate-800 dark:text-slate-100 leading-snug mb-1 line-clamp-2">
-                    {deck.name}
-                  </h3>
-
-                  {/* Category badge — only shown if category is set */}
-                  {deck.category && (
-                    <span
-                      className="inline-block mt-2 text-[10px] tracking-wider font-bold uppercase px-2 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor: colors.bg,
-                        color: colors.text,
-                      }}
-                    >
-                      {deck.category}
+                    key={i}
+                    aria-hidden="true"
+                    className={`db-card ${i === 0 || i === 2 ? "tab" : ""}`}
+                    style={{
+                      "--y": `${22 - (sticking - 1 - i) * 3.4}px`,
+                      "--i": sticking - i,
+                      "--x": `${((s * 37 + i * 31) % 62) + 4}%`,
+                      "--k": color,
+                    } as React.CSSProperties}
+                  />
+                ))}
+                <div className="db-front rc-drawer-front">
+                  <Link href={`/decks/${deck.id}`} className="rc-holder" aria-label={`Open ${deck.name}`}>
+                    <span className="rc-holder-slip" style={{ "--k": color } as React.CSSProperties}>
+                      <small>{deck.category || "No category"}</small>
+                      <strong>{deck.name}</strong>
                     </span>
-                  )}
-                </div>
-
-                {/* Study button */}
-                <div className="mt-6">
+                  </Link>
                   <Link
                     href={`/study/${deck.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="w-full py-2.5 rounded-full text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 shadow-sm"
-                    style={{
-                      backgroundColor: colors.bg,
-                      color: colors.text,
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLAnchorElement).style.opacity = "0.85";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLAnchorElement).style.opacity = "1";
-                    }}
+                    className={`rc-handle ${due === 0 ? "rc-handle-empty" : ""}`}
                   >
-                    {due === undefined ? "Study deck" : due > 0 ? `Study · ${formatDue(due)}` : "All caught up"}
+                    {due === undefined ? "Study deck" : due > 0 ? `Study ${formatDue(due)}` : "All caught up"}
                   </Link>
                 </div>
-              </div>
+              </article>
             );
           })}
+
+          {!isLoading && !isError && (
+            <Link href="/decks/new" className="db-drawer db-new">
+              <div className="db-front rc-drawer-front">
+                <Plus size={26} />
+                New deck
+              </div>
+            </Link>
+          )}
         </div>
       </main>
     </div>
