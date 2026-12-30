@@ -18,6 +18,12 @@ type Card struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
+// DeckDueCount is how many cards of a deck are due for review.
+type DeckDueCount struct {
+	DeckID   uuid.UUID `json:"deck_id"`
+	DueCount int       `json:"due_count"`
+}
+
 type DeckSource struct {
     Label string `json:"label"`
     URL   string `json:"url,omitempty"`

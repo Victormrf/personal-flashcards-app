@@ -128,6 +128,7 @@ func main() {
 		r.Use(middleware.Auth(cfg.JWTSecret))
 
 		r.Get("/api/v1/study",                       reviewH.GetDueCards)
+		r.Get("/api/v1/study/counts",                reviewH.GetDueCounts)
 		r.Post("/api/v1/cards/{cardID}/review",      reviewH.SubmitReview)
 		r.Delete("/api/v1/cards/{cardID}",           cardH.Delete)
 
