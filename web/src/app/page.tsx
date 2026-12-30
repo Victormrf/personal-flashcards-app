@@ -5,7 +5,7 @@ import Link from "next/link";
 import { categoryColor } from "@/lib/categoryColor";
 import { useDecks, useCategories } from "@/hooks/useDeck";
 import { useDueCounts } from "@/hooks/useCards";
-import { Plus, Upload, X } from "lucide-react";
+import { ChevronDown, Plus, Upload, X } from "lucide-react";
 import { useSessions, useDeleteSession } from "@/hooks/useSession";
 import "./dashboard.css";
 
@@ -18,6 +18,9 @@ const formatDue = (due: number) =>
 
 // Small stable number per deck, so its cards' tabs keep their place
 const seed = (id: string) => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+
+// Rows on the "Date due" slip before it is opened
+const SLIP_ROWS = 5;
 
 // The due-date stamps on the slip are slightly crooked, like real ones
 const STAMP_TILT = [-5, 3, -2, 6, -4, 2];
@@ -45,14 +48,18 @@ export default function DashboardPage() {
         .sort((a, b) => dueCounts[b.id] - dueCounts[a.id])
     : [];
 
+  // The slip shows the first SLIP_ROWS decks until it is opened
+  const [slipOpen, setSlipOpen] = useState(false);
+  const canExpandSlip = dueDecks.length > SLIP_ROWS;
+
   const deckCategory = (deckId: string) => decks?.find((d) => d.id === deckId)?.category ?? "";
 
   return (
     <div className="flex-1 w-full flex flex-col justify-start">
       <main className="max-w-[1160px] w-full mx-auto px-[18px] sm:px-8 pt-3 sm:pt-[18px] pb-11 flex-1">
 
-        {/* Header: title, actions, sessions — and the "Date due" slip */}
-        <div className="grid gap-8 md:grid-cols-[1fr_minmax(290px,340px)] md:gap-11 mb-[34px]">
+        {/* Header: title, actions and study sessions */}
+        <div>
           <div>
             <h1 className="font-medium text-[clamp(38px,6vw,56px)] tracking-[-0.03em] leading-none">
               Your decks
@@ -103,7 +110,7 @@ export default function DashboardPage() {
                 {sessions.map((session) => (
                   <div
                     key={session.id}
-                    className="rc-folder group pr-9"
+                    className="rc-folder group pr-9 max-w-full [overflow-wrap:anywhere]"
                     style={{ "--k": categoryColor(deckCategory(session.deck_ids[0] ?? "")) } as React.CSSProperties}
                   >
                     <Link href={`/sessions/${session.id}`} className="block after:absolute after:inset-0">
@@ -125,17 +132,27 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Date due slip */}
-          <aside className="rc-slip db-slip">
-            <h2 className="rc-slip-title">Date due</h2>
-            {dueCounts === undefined ? (
-              <p className="text-paper-mute">
-                {dueCountsError ? "Due counts are not available right now." : "Checking the drawers..."}
-              </p>
-            ) : dueDecks.length === 0 ? (
-              <p className="text-paper-mute">Nothing due. Every drawer is up to date.</p>
-            ) : (
-              dueDecks.map((deck, i) => (
+        </div>
+
+        {/* Date due slip, between the sessions and the cabinet. Shows the first
+            SLIP_ROWS decks; a click on the slip (or the button) opens the rest. */}
+        <aside
+          className={`rc-slip db-slip mt-10 mb-[34px] ${canExpandSlip ? "cursor-pointer" : ""}`}
+          onClick={(e) => {
+            // rows are links to the study page: let those through
+            if (canExpandSlip && !(e.target as HTMLElement).closest("a, button")) setSlipOpen((open) => !open);
+          }}
+        >
+          <h2 className="rc-slip-title">Date due</h2>
+          {dueCounts === undefined ? (
+            <p className="text-paper-mute">
+              {dueCountsError ? "Due counts are not available right now." : "Checking the drawers..."}
+            </p>
+          ) : dueDecks.length === 0 ? (
+            <p className="text-paper-mute">Nothing due. Every drawer is up to date.</p>
+          ) : (
+            <>
+              {(slipOpen ? dueDecks : dueDecks.slice(0, SLIP_ROWS)).map((deck, i) => (
                 <Link key={deck.id} href={`/study/${deck.id}`} className="rc-slip-row">
                   <span>{deck.name}</span>
                   <b className="rc-slip-date">
@@ -144,10 +161,21 @@ export default function DashboardPage() {
                     </i>
                   </b>
                 </Link>
-              ))
-            )}
-          </aside>
-        </div>
+              ))}
+              {canExpandSlip && (
+                <button
+                  type="button"
+                  onClick={() => setSlipOpen((open) => !open)}
+                  aria-expanded={slipOpen}
+                  className="db-slip-more"
+                >
+                  {slipOpen ? "Show the first 5" : `Show all ${dueDecks.length} decks`}
+                  <ChevronDown size={17} className={slipOpen ? "rotate-180" : ""} />
+                </button>
+              )}
+            </>
+          )}
+        </aside>
 
         {/* Category tabs */}
         {categories && categories.length > 0 && (

@@ -49,7 +49,7 @@ export default function StudyEnd({ results, where, emptyText, onBack }: StudyEnd
         <h1 className="font-medium text-[clamp(36px,7vw,52px)] tracking-[-0.03em] leading-[1.02] [text-wrap:balance]">
           Drawer closed
         </h1>
-        <p className="text-mute text-lg mt-3 mb-[22px]">
+        <p className="text-mute text-lg mt-3 mb-[22px] [overflow-wrap:anywhere]">
           You reviewed {n} card{n !== 1 ? "s" : ""} {where}.
         </p>
         <div className="st-tally">

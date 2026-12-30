@@ -173,7 +173,7 @@ export default function StudyPage() {
           <ArrowLeft size={18} />
           Quit study
         </button>
-        <h1 className="font-medium text-[clamp(24px,4.4vw,32px)] tracking-[-0.02em] leading-[1.1]">
+        <h1 className="min-w-0 [overflow-wrap:anywhere] font-medium text-[clamp(24px,4.4vw,32px)] tracking-[-0.02em] leading-[1.1]">
           {deck?.name ?? "Study"}
         </h1>
         <div className="text-mute whitespace-nowrap">
