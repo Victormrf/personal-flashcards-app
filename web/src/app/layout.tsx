@@ -3,9 +3,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Sun, Moon, LogOut, Mail, Sparkles } from "lucide-react";
+import Script from "next/script";
+import { Jost, Courier_Prime } from "next/font/google";
+import { Sun, Moon, LogOut, Mail } from "lucide-react";
 import { getSavedTheme, saveTheme } from "@/lib/theme";
 import "./globals.css";
+
+// Self-hosted by next/font at build time (no request to Google from the
+// browser). Each exposes a CSS variable that globals.css maps to the
+// `font-sans` and `font-typed` Tailwind utilities.
+const jost = Jost({ subsets: ["latin"], variable: "--font-jost", display: "swap" });
+const courier = Courier_Prime({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-courier",
+  display: "swap",
+});
 
 const GithubIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -43,6 +56,10 @@ const LinkedinIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <circle cx="4" cy="4" r="2" />
   </svg>
 );
+
+// Runs before the first paint, so a dark-mode user never sees the light page
+// fade to dark on load. The effect in RootLayout then syncs React's state.
+const THEME_BOOT = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -84,31 +101,33 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en" className={theme}>
-      <body className="min-h-screen transition-colors duration-300 bg-[#faf7f2] dark:bg-[#161618] text-stone-800 dark:text-stone-200 flex flex-col font-sans">
+    // suppressHydrationWarning: THEME_BOOT may add "dark" before React hydrates
+    <html lang="en" className={`${theme} ${jost.variable} ${courier.variable}`} suppressHydrationWarning>
+      <head>
+        <Script id="theme-boot" strategy="beforeInteractive">{THEME_BOOT}</Script>
+      </head>
+      <body className="min-h-screen flex flex-col font-sans bg-room text-ink">
         <QueryClientProvider client={queryClient}>
           {!isLoginPage && (
-            <header className="border-b border-stone-200/80 dark:border-stone-800/80 bg-[#faf7f2]/80 dark:bg-[#161618]/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4 flex items-center justify-between transition-colors duration-300">
-              <div className="flex items-center gap-3 cursor-pointer" onClick={() => router.push("/")}>
-                <img src="/recall-logo.svg" alt="Recall logo" className="w-8 h-8 rounded-xl shadow-sm" />
-                <span className="text-xl font-black tracking-wider text-indigo-900 dark:text-white uppercase">
-                  Recall
-                </span>
-              </div>
-              <div className="flex items-center gap-4">
+            <header className="w-full max-w-[1160px] mx-auto px-[18px] sm:px-8 py-3.5 sm:py-[18px] flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="flex items-center gap-[11px] text-[23px] font-semibold tracking-[-0.01em] cursor-pointer"
+              >
+                <i className="rc-logo" aria-hidden="true" />
+                Recall
+              </button>
+              <div className="flex items-center gap-1">
                 <button
                   onClick={toggleTheme}
-                  className="p-2 rounded-lg text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/60 transition-all duration-200 cursor-pointer"
-                  aria-label="Toggle theme"
+                  className="rc-icon-btn"
+                  aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
                 >
-                  {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+                  {theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
                 </button>
-                <button
-                  onClick={handleLogout}
-                  className="p-2 rounded-lg text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition-all duration-200 cursor-pointer"
-                  aria-label="Log out"
-                >
-                  <LogOut size={20} />
+                <button onClick={handleLogout} className="rc-icon-btn" aria-label="Log out">
+                  <LogOut size={19} />
                 </button>
               </div>
             </header>
@@ -119,18 +138,16 @@ export default function RootLayout({
           </div>
 
           {!isLoginPage && (
-            <footer className="border-t border-stone-200/80 dark:border-stone-800/80 bg-[#faf7f2]/60 dark:bg-[#161618]/40 py-8 px-6 flex flex-col items-center justify-center gap-4 text-xs text-gray-500 dark:text-gray-400 text-center transition-colors duration-300">
-              <div>
-                © 2026 Victor Fernandes · All rights reserved
-              </div>
-              <div className="flex items-center justify-center gap-6">
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            <footer className="w-full max-w-[1160px] mx-auto px-[18px] sm:px-8 py-7 mt-6 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4 text-[14.5px] text-mute">
+              <div>© 2026 Victor Fernandes · All rights reserved</div>
+              <div className="flex items-center gap-1">
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="rc-icon-btn" aria-label="LinkedIn">
                   <LinkedinIcon className="w-[18px] h-[18px]" />
                 </a>
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="rc-icon-btn" aria-label="GitHub">
                   <GithubIcon className="w-[18px] h-[18px]" />
                 </a>
-                <a href="mailto:victor@example.com" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <a href="mailto:victor@example.com" className="rc-icon-btn" aria-label="Email">
                   <Mail size={18} />
                 </a>
               </div>
