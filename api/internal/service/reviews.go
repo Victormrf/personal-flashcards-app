@@ -74,6 +74,12 @@ func (s *ReviewService) GetDueCards(ctx context.Context, userID uuid.UUID, deckI
 	})
 }
 
+// GetDueCounts returns the number of due cards per deck.
+// Decks with nothing due are left out of the result.
+func (s *ReviewService) GetDueCounts(ctx context.Context, userID uuid.UUID) ([]domain.DeckDueCount, error) {
+	return s.cards.CountDueByDeck(ctx, userID, time.Now())
+}
+
 func (s *ReviewService) SubmitReview(
 	ctx context.Context,
 	cardID uuid.UUID,

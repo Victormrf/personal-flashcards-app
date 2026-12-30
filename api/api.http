@@ -125,6 +125,12 @@ Authorization: Bearer {{authToken}}
 
 ###
 
+### 12b. Get due card counts per deck (decks with nothing due are omitted)
+GET {{baseUrl}}/study/counts
+Authorization: Bearer {{authToken}}
+
+###
+
 ### 13. Submit a review — Again (rating 1)
 # Replace the UUID with a real card ID
 POST {{baseUrl}}/cards/beb69752-26e5-4c43-9758-d59a36570374/review
