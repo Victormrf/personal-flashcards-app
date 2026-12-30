@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import { Card } from "@/types";
+import { Card, DeckDueCount } from "@/types";
 
 export const MAX_BATCH_CARDS = 1500;
 
@@ -14,6 +14,9 @@ export const cardService = {
 
   getDue: (deckId?: string): Promise<Card[]> =>
     api.get(`/study${deckId ? `?deck_id=${deckId}` : ""}`).then((r) => r.data),
+
+  getDueCounts: (): Promise<DeckDueCount[]> =>
+    api.get("/study/counts").then((r) => r.data),
 
   create: (deckId: string, params: CreateCardParams): Promise<Card> =>
     api.post(`/decks/${deckId}/cards`, params).then((r) => r.data),

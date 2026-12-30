@@ -99,6 +99,7 @@ export function useImportDeck() {
   return useMutation({
     mutationFn: (params: ImportDeckParams) => deckService.import(params),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["due-cards"] });
       queryClient.invalidateQueries({ queryKey: deckKeys.all() });
       queryClient.invalidateQueries({ queryKey: deckKeys.categories() });
     },
