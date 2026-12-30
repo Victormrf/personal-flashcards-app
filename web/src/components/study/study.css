@@ -1,0 +1,390 @@
+/* Study screen: an index card rising out of an open drawer.
+   Colours come from the variables in globals.css (--card, --r1...).
+   In the components layer, like the rc-* classes, so Tailwind utilities
+   in the JSX can still override a rule. */
+
+@layer components {
+/* ── Progress: one tick per card, coloured by the rating it got ── */
+.st-ticks {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 20px;
+  margin-top: 14px;
+  border-bottom: 2px solid var(--line);
+}
+.st-ticks i {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px 2px 0 0;
+  background: var(--line);
+  transition: height 0.35s cubic-bezier(0.2, 0.8, 0.25, 1), background-color 0.35s;
+}
+.st-ticks i.on {
+  height: 18px;
+  background: var(--ink);
+}
+.st-ticks i.d1 { background: var(--r1); }
+.st-ticks i.d3 { background: var(--r3); }
+.st-ticks i.d4 { background: var(--r4); }
+.st-ticks i.d5 { background: var(--r5); }
+
+/* ── The stage: drawer slot, waiting pile, current card ── */
+.st-unit {
+  --h: clamp(300px, 48vh, 400px);
+  position: relative;
+  margin-top: 22px;
+}
+.st-stage {
+  position: relative;
+  padding: 52px 26px 0;
+  /* cards may stick out above, never below the drawer front */
+  clip-path: inset(-60px -60px 0 -60px);
+}
+.st-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 74px;
+  border-radius: 12px 12px 0 0;
+  background: var(--slot);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.35s;
+}
+.st-pile {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  top: 52px;
+  bottom: 0;
+}
+.st-pile i {
+  position: absolute;
+  left: calc(var(--i) * 7px);
+  right: calc(var(--i) * 7px);
+  top: calc(var(--i) * -8px);
+  bottom: 0;
+  border-radius: 9px 9px 0 0;
+  background: var(--card-under);
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.26);
+  transition: background-color 0.35s;
+}
+.st-pile i::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: var(--x);
+  width: 64px;
+  height: 9px;
+  border-radius: 5px 5px 0 0;
+  background: var(--k);
+  opacity: 0.75;
+}
+
+.st-card {
+  position: relative;
+  height: var(--h);
+  perspective: 1800px;
+  cursor: pointer;
+  user-select: none;
+  animation: st-rise 0.5s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+@keyframes st-rise {
+  from { transform: translateY(-8px) scale(0.982); }
+}
+.st-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.st-card[data-flipped="true"] .st-inner {
+  transform: rotateY(180deg);
+}
+.st-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.st-face.back {
+  transform: rotateY(180deg);
+}
+.st-tab {
+  position: absolute;
+  top: -25px;
+  left: 22px;
+  max-width: calc(100% - 44px);
+  height: 27px;
+  padding: 3px 16px 0;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: var(--k);
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-face.back .st-tab {
+  left: auto;
+  right: 22px;
+}
+.st-sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
+  background: var(--card);
+  color: var(--card-ink);
+  font-family: var(--font-typed);
+  box-shadow: 0 -2px 10px -2px var(--sh), 0 0 0 1px color-mix(in srgb, var(--card-ink), transparent 90%);
+  transition: background-color 0.35s, color 0.35s;
+}
+.st-sheet header {
+  flex: none;
+  min-height: 52px;
+  padding: 14px 28px 8px;
+  border-bottom: 2px solid var(--card-red);
+  color: var(--card-mute);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.st-sheet header span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Ruled lines scroll with the text (background-attachment: local) */
+.st-txt {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 30px;
+  padding: 0 28px;
+  overflow-y: auto;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  font-size: 20px;
+  line-height: 34px;
+  background: repeating-linear-gradient(transparent 0 33px, var(--card-rule) 33px 34px) local;
+  scrollbar-width: thin;
+  scrollbar-color: var(--card-mute) transparent;
+}
+.st-txt p {
+  margin: 0 0 -4px;
+  padding-top: 4px;
+}
+.st-face.front .st-txt {
+  font-weight: 700;
+  font-size: 23px;
+}
+.st-face.front .st-txt.long {
+  font-size: 20px;
+}
+
+/* The reviewed card drops into the drawer with its date stamp */
+.st-fall {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  top: 52px;
+  height: var(--h);
+  pointer-events: none;
+  animation: st-fall 0.85s forwards;
+}
+.st-fall .st-face {
+  transform: none;
+  backface-visibility: visible;
+}
+@keyframes st-fall {
+  0%, 46% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  100% {
+    transform: translateY(calc(100% + 40px));
+  }
+}
+.st-stamp {
+  position: absolute;
+  right: 34px;
+  top: 92px;
+  padding: 9px 18px 6px;
+  border: 3px solid currentColor;
+  border-radius: 7px;
+  background: var(--card);
+  font: 700 25px/1.05 var(--font-typed);
+  text-align: center;
+  transform: rotate(-9deg);
+  animation: st-stamp 0.2s cubic-bezier(0.3, 0, 0.4, 1);
+}
+.st-stamp small {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+@keyframes st-stamp {
+  from {
+    transform: rotate(-14deg) scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* ── Drawer front with the handles ── */
+.st-front {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 112px;
+  padding: 20px 22px 22px;
+  border-radius: 10px 10px 16px 16px;
+  background: linear-gradient(var(--drawer), var(--drawer2));
+  box-shadow: inset 0 1px 0 var(--hi), 0 -5px 14px rgba(0, 0, 0, 0.24), 0 22px 34px -20px var(--sh);
+}
+.st-front .rc-handle {
+  border-radius: 10px 10px 26px 26px;
+  padding: 12px 20px 15px;
+  font-size: 18px;
+}
+.st-show {
+  justify-self: center;
+  min-width: min(290px, 100%);
+}
+.st-rate {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  animation: st-in 0.35s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+@keyframes st-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.st-rate .rc-handle {
+  position: relative;
+  overflow: hidden;
+  padding-top: 18px;
+}
+/* Coloured strip on top of each rating handle (always the light-mode
+   ink: the handle itself is light metal in both modes) */
+.st-rate .rc-handle::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  background: var(--c);
+}
+
+.st-hint {
+  margin-top: 14px;
+  text-align: center;
+  color: var(--mute);
+  font-size: 15.5px;
+}
+.st-hint .rc-kbd {
+  margin: 0 3px;
+}
+
+/* Sources and the deep-dive panel under the drawer */
+.st-ref {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+}
+.st-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: baseline;
+  font-size: 16px;
+}
+.st-row h2 {
+  min-width: 130px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ── End screen ── */
+.st-end {
+  display: grid;
+  gap: 30px;
+  align-items: center;
+  padding-top: 26px;
+}
+.st-tally {
+  display: grid;
+  gap: 9px;
+  max-width: 340px;
+  margin-bottom: 26px;
+}
+.st-tally div {
+  display: grid;
+  grid-template-columns: 52px 1fr 22px;
+  gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+.st-tally u {
+  width: var(--w);
+  min-width: 3px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+  text-decoration: none;
+}
+.st-tally b {
+  text-align: right;
+  font-weight: 600;
+}
+.st-slip {
+  transform: rotate(1.1deg);
+}
+.st-slip .rc-slip-row {
+  grid-template-columns: 118px 1fr;
+  font-size: 16px;
+}
+.st-slip .rc-slip-date {
+  padding: 12px 0 9px;
+  border-right: 1px solid var(--rule);
+}
+.st-slip .rc-slip-row span {
+  padding: 12px 16px 9px;
+}
+
+@media (min-width: 720px) {
+  .st-end {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 48px;
+  }
+}
+
+@media (max-width: 600px) {
+  .st-stage { padding: 48px 10px 0; }
+  .st-pile, .st-fall { left: 10px; right: 10px; top: 48px; }
+  .st-unit { --h: clamp(300px, 52vh, 390px); }
+  .st-sheet header { padding: 12px 18px 7px; font-size: 15px; }
+  .st-txt { padding: 0 18px; font-size: 18px; }
+  .st-face.front .st-txt { font-size: 20px; }
+  .st-face.front .st-txt.long { font-size: 18px; }
+  .st-front { padding: 16px 10px 18px; min-height: 96px; }
+  .st-rate { gap: 7px; }
+  .st-rate .rc-handle {
+    padding: 17px 4px 13px;
+    font-size: 16.5px;
+    border-radius: 8px 8px 20px 20px;
+  }
+  .st-front .rc-kbd, .st-hint { display: none; }
+  .st-row h2 { min-width: 100%; }
+  .st-pile i::before { width: 44px; }
+  .st-stamp { right: 18px; top: 80px; font-size: 21px; }
+  .st-slip { transform: none; }
+}
+}
