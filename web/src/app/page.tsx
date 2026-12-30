@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { categoryColor } from "@/lib/categoryColor";
-import { useDecks, useCategories } from "@/hooks/useDeck";
+import { useDecks, useCategories, useCategoryColor } from "@/hooks/useDeck";
 import { useDueCounts } from "@/hooks/useCards";
 import { ChevronDown, Plus, Upload, X } from "lucide-react";
 import { useSessions, useDeleteSession } from "@/hooks/useSession";
@@ -31,6 +30,7 @@ export default function DashboardPage() {
   const { data: decks, isLoading, isError } = useDecks();
   const { data: dueCounts, isError: dueCountsError } = useDueCounts();
   const { data: categories } = useCategories();
+  const categoryColor = useCategoryColor();
 
   const { data: sessions, isLoading: sessionsLoading, isError: sessionsError } = useSessions();
   const deleteSession = useDeleteSession();

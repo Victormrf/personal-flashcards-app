@@ -4,11 +4,10 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useDueCards } from "@/hooks/useCards";
-import { useDeck } from "@/hooks/useDeck";
+import { useDeck, useCategoryColor } from "@/hooks/useDeck";
 import { useSubmitReview } from "@/hooks/useReviews";
 import { Card } from "@/types";
 import { formatCardText } from "@/lib/formatCardText";
-import { categoryColor } from "@/lib/categoryColor";
 import DeepDivePanel from "@/components/DeepDivePanel";
 import IndexCardStage, { FiledCard } from "@/components/study/IndexCardStage";
 import DrawerControls from "@/components/study/DrawerControls";
@@ -36,6 +35,7 @@ export default function StudyPage() {
 
   const { data: dueCards, isLoading, isError, refetch } = useDueCards(deckId);
   const { data: deck } = useDeck(deckId);
+  const categoryColor = useCategoryColor();
   const reviewMutation = useSubmitReview();
 
   useEffect(() => {

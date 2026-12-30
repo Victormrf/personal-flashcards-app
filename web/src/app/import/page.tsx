@@ -2,10 +2,9 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { categoryColor } from "@/lib/categoryColor";
 import { parseAnkiFile, ParsedCard } from "@/lib/parseAnkiFile";
 import { ArrowLeft, Upload, FileText, AlertCircle, Plus, X } from "lucide-react";
-import { useCategories, useImportDeck } from "@/hooks/useDeck";
+import { useCategories, useImportDeck, useCategoryColor } from "@/hooks/useDeck";
 import { DeckSource } from "@/types";
 
 type Step = "upload" | "preview" | "importing" | "done";
@@ -29,6 +28,7 @@ export default function ImportPage() {
   const [sourceURL, setSourceURL]         = useState("");
 
   const { data: categories } = useCategories();
+  const categoryColor = useCategoryColor();
   const importMutation = useImportDeck();
 
   const filteredSuggestions = categories?.filter(

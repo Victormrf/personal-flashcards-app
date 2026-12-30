@@ -83,7 +83,7 @@ hooks/useDeck.ts, useSession.ts      React Query hooks (queries, mutations, inva
 components/study/          study screen parts shared by both study pages
 services/deckService.ts, sessionService.ts   axios calls only
 lib/api.ts                 the ONLY axios instance (JWT interceptor, 401 → /login)
-lib/categoryColor.ts       deterministic category colour (djb2 hash → curated palette)
+lib/categoryColor.ts       category colour: curated palette, handed out in order of first use (via `useCategoryColor`)
 lib/parseAnkiFile.ts       Anki export import
 types/index.ts             User, Deck, DeckSource, Card, ReviewLog, StudySession
 ```
@@ -102,7 +102,7 @@ Theme: **Card Catalogue**, a 1960s library card catalogue (decks are enamel draw
 - **Fonts**: Jost for the interface (`font-sans`), Courier Prime for anything typed on a card (`font-typed`), both via `next/font/google` in `layout.tsx`.
 - **Reusable pieces** are `rc-*` classes in `globals.css` (`@layer components`): `rc-btn` / `rc-btn-primary` (stamp red, the main action) / `rc-btn-danger` / `rc-btn-ghost`, `rc-icon-btn`, `rc-link`, `rc-back`, `rc-ref` (underlined source link), `rc-chip`, `rc-card` + `rc-card-head` (index card with the red rule), `rc-field` + `rc-label` (typed form fields), `rc-error` / `rc-success`, `rc-loading`, `rc-holder`, `rc-handle`, `rc-slip`, `rc-folder`, `rc-pick`, `rc-stamp`. Layout and spacing stay as Tailwind utilities in the JSX. Dashboard-only CSS is in `app/dashboard.css` (`db-*`), study-only in `components/study/study.css` (`st-*`).
 - Buttons are 8px-rounded, cards 10px, the cabinet 14px. `disabled:opacity-50` is built into `rc-btn`; loading text via `isPending`.
-- Category colours come from `categoryColor()`: a curated list, each readable with white text (4.5:1). Don't go back to free HSL hues.
+- Category colours come from `useCategoryColor()` (hooks/useDeck.ts → `lib/categoryColor.ts`): a curated list of 9, each readable with white text (4.5:1), handed out in the order categories were first used, so the first 9 never repeat and a new category gets the next free colour. Don't go back to hashing or free HSL hues.
 - Body text must keep 4.5:1 contrast in both modes. Animations are switched off under `prefers-reduced-motion`.
 - Study cards are dark in dark mode; the cream alternative is commented in the `.dark` block of `globals.css`.
 - Study screen is the most important: keyboard shortcuts **1–4** map to ratings **1/3/4/5** (only after the answer was revealed), Space flips the card, the card flip uses CSS 3D transforms — don't break them. It also shows the deck's sources. Shared presentational parts live in `components/study/` (index card stage, drawer controls, progress ticks, end screen); each study page keeps its own data logic.

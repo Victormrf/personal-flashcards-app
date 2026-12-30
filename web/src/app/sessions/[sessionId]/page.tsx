@@ -8,8 +8,7 @@ import {
   useReplaceSessionDecks,
   useDeleteSession,
 } from "@/hooks/useSession";
-import { useDecks } from "@/hooks/useDeck";
-import { categoryColor } from "@/lib/categoryColor";
+import { useDecks, useCategoryColor } from "@/hooks/useDeck";
 import {
   ArrowLeft,
   BookOpen,
@@ -25,6 +24,7 @@ export default function SessionDetailPage() {
 
   const { data: session, isLoading: sessionLoading } = useSession(sessionId);
   const { data: allDecks,  isLoading: decksLoading  } = useDecks();
+  const categoryColor = useCategoryColor();
 
   // Editing session name
   const [editingName, setEditingName] = useState(false);

@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useDecks } from "@/hooks/useDeck";
+import { useDecks, useCategoryColor } from "@/hooks/useDeck";
 import { useCreateSession } from "@/hooks/useSession";
-import { categoryColor } from "@/lib/categoryColor";
 import { ArrowLeft, Check } from "lucide-react";
 
 export default function NewSessionPage() {
@@ -13,6 +12,7 @@ export default function NewSessionPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const { data: decks, isLoading } = useDecks();
+  const categoryColor = useCategoryColor();
   const createSession = useCreateSession();
 
   function toggleDeck(id: string) {

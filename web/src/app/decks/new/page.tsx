@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { categoryColor } from "@/lib/categoryColor";
 import { ArrowLeft, Plus, X } from "lucide-react";
-import { useCategories, useCreateDeck } from "@/hooks/useDeck";
+import { useCategories, useCreateDeck, useCategoryColor } from "@/hooks/useDeck";
 import { DeckSource } from "@/types";
 
 export default function NewDeckPage() {
@@ -21,6 +20,7 @@ export default function NewDeckPage() {
   const [sourceURL, setSourceURL]       = useState("");
 
   const { data: categories } = useCategories();
+  const categoryColor = useCategoryColor();
   const createDeck = useCreateDeck();
 
   const filteredSuggestions = categories?.filter(

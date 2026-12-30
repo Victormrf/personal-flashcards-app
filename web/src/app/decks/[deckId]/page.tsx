@@ -3,10 +3,9 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Plus, Trash2, BookOpen, ArrowLeft, X } from "lucide-react";
-import { useDeck, useDeleteDeck, useUpdateSources  } from "@/hooks/useDeck";
+import { useDeck, useDeleteDeck, useUpdateSources, useCategoryColor } from "@/hooks/useDeck";
 import { useCards, useCreateCard, useDeleteCard } from "@/hooks/useCards";
 import BulkAddCards from "@/components/BulkAddCards";
-import { categoryColor } from "@/lib/categoryColor";
 import { formatCardText } from "@/lib/formatCardText";
 
 export default function DeckDetailPage() {
@@ -23,6 +22,7 @@ export default function DeckDetailPage() {
   const [sourceURL, setSourceURL]           = useState("");
 
   const { data: deck, isError: deckError } = useDeck(deckId);
+  const categoryColor = useCategoryColor();
   const { data: cards, isLoading, isError: cardsError } = useCards(deckId);
   const createCard = useCreateCard(deckId);
   const deleteCard = useDeleteCard(deckId);

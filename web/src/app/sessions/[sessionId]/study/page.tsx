@@ -7,9 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { useSession, useSessionDueCards } from "@/hooks/useSession";
 import { reviewService } from "@/services/reviewService";
 import { formatCardText } from "@/lib/formatCardText";
-import { categoryColor } from "@/lib/categoryColor";
 import { sessionKeys } from "@/hooks/useSession";
-import { useDecks } from "@/hooks/useDeck";
+import { useDecks, useCategoryColor } from "@/hooks/useDeck";
 import { Card } from "@/types";
 import DeepDivePanel from "@/components/DeepDivePanel";
 import IndexCardStage, { FiledCard } from "@/components/study/IndexCardStage";
@@ -44,6 +43,7 @@ export default function SessionStudyPage() {
   // A session mixes decks: the deck list gives each card's name/category/sources
   // to the deep-dive prompt. Optional — the panel works without it.
   const { data: decks } = useDecks();
+  const categoryColor = useCategoryColor();
   // Only for the title; the page works without it
   const { data: session } = useSession(sessionId);
 
