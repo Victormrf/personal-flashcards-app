@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { deckService, CreateDeckParams, ImportDeckParams } from "@/services/deckService";
 import { Deck, DeckSource } from "@/types";
+import { categoryColors, CategoryColorFn } from "@/lib/categoryColor";
 
 // ── Query keys ──────────────────────────────────────────────────
 // Centralised here so every hook that touches decks uses
@@ -30,6 +32,15 @@ export function useDeck(deckId: string) {
     queryFn:  () => deckService.getById(deckId),
     enabled:  !!deckId,
   });
+}
+
+// ── useCategoryColor — colour of a category ─────────────────────
+// Colours depend on the order categories were first used, so this reads
+// the deck list (usually already cached) and returns a lookup function.
+
+export function useCategoryColor(): CategoryColorFn {
+  const { data: decks } = useDecks();
+  return useMemo(() => categoryColors(decks ?? []), [decks]);
 }
 
 // ── useCategories — distinct category values ────────────────────

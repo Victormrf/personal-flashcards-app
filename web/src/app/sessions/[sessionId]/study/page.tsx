@@ -3,20 +3,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSessionDueCards } from "@/hooks/useSession";
-import api from "@/lib/api";
+import { ArrowLeft } from "lucide-react";
+import { useSession, useSessionDueCards } from "@/hooks/useSession";
+import { reviewService } from "@/services/reviewService";
 import { formatCardText } from "@/lib/formatCardText";
 import { sessionKeys } from "@/hooks/useSession";
-import { useDecks } from "@/hooks/useDeck";
+import { useDecks, useCategoryColor } from "@/hooks/useDeck";
 import { Card } from "@/types";
 import DeepDivePanel from "@/components/DeepDivePanel";
-
-const RATINGS = [
-  { value: 1, label: "Again",  color: "bg-red-600 hover:bg-red-500",     key: "1" },
-  { value: 3, label: "Hard",   color: "bg-orange-600 hover:bg-orange-500", key: "2" },
-  { value: 4, label: "Good",   color: "bg-green-600 hover:bg-green-500",  key: "3" },
-  { value: 5, label: "Easy",   color: "bg-blue-600 hover:bg-blue-500",    key: "4" },
-];
+import IndexCardStage, { FiledCard } from "@/components/study/IndexCardStage";
+import DrawerControls from "@/components/study/DrawerControls";
+import ProgressTicks from "@/components/study/ProgressTicks";
+import StudyEnd from "@/components/study/StudyEnd";
+import StudySources from "@/components/study/StudySources";
+import { RATINGS, ReviewResult } from "@/components/study/ratings";
 
 export default function SessionStudyPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -34,11 +34,18 @@ export default function SessionStudyPage() {
   // the due list without the reviewed card; indexing into that shrinking list
   // would skip cards.
   const [cards, setCards]               = useState<Card[] | null>(null);
+  // For the progress ticks and the end screen: each review's rating and next due date
+  const [results, setResults]           = useState<ReviewResult[]>([]);
+  // The card that was just rated, dropping into the drawer with its date stamp
+  const [filed, setFiled]               = useState<FiledCard | null>(null);
 
   const { data: dueCards, isFetching, isError, refetch } = useSessionDueCards(sessionId);
   // A session mixes decks: the deck list gives each card's name/category/sources
   // to the deep-dive prompt. Optional — the panel works without it.
   const { data: decks } = useDecks();
+  const categoryColor = useCategoryColor();
+  // Only for the title; the page works without it
+  const { data: session } = useSession(sessionId);
 
   // Wait for the fetch to finish so the copy never comes from an old cached list
   useEffect(() => {
@@ -47,15 +54,35 @@ export default function SessionStudyPage() {
     }
   }, [dueCards, isFetching, cards]);
 
+  // What the index card shows: each card carries its own deck's name and category
+  const cardContent = (c: Card) => {
+    const deck = decks?.find((d) => d.id === c.deck_id);
+    return {
+      front: formatCardText(c.front),
+      back: formatCardText(c.back),
+      title: deck?.name ?? "",
+      category: deck?.category || deck?.name || "Card",
+      tabColor: categoryColor(deck?.category ?? ""),
+    };
+  };
+
   const reviewMutation = useMutation({
     mutationFn: ({ cardId, rating }: { cardId: string; rating: number }) =>
-      api.post(`/cards/${cardId}/review`, {
-        rating,
-        response_ms: Date.now() - startTime,
-      }),
-    onSuccess: () => {
+      reviewService.submitReview({ cardId, rating, responseMs: Date.now() - startTime }),
+    onSuccess: (updated, { rating }) => {
       queryClient.invalidateQueries({ queryKey: sessionKeys.study(sessionId) });
       queryClient.invalidateQueries({ queryKey: ["due-cards"] });
+
+      if (cards) {
+        setResults((prev) => [...prev, { rating, dueAt: updated.due_at }]);
+        setFiled({
+          ...cardContent(cards[currentIndex]),
+          id: Date.now(),
+          showedBack: isFlipped,
+          rating,
+          dueAt: updated.due_at,
+        });
+      }
 
       const next = currentIndex + 1;
       if (cards && next >= cards.length) {
@@ -76,11 +103,13 @@ export default function SessionStudyPage() {
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.code === "Space") { e.preventDefault(); toggleFlip(); return; }
-    if (!hasRevealed) return;
+    // No ratings before the answer was seen, after the last card, or while
+    // the previous rating is still being saved (it would rate the same card twice)
+    if (!hasRevealed || sessionDone || reviewMutation.isPending) return;
     if (!cards || cards.length === 0) return;
     const rating = RATINGS.find((r) => r.key === e.key);
     if (rating) reviewMutation.mutate({ cardId: cards[currentIndex].id, rating: rating.value });
-  }, [hasRevealed, cards, currentIndex, reviewMutation, toggleFlip]);
+  }, [hasRevealed, sessionDone, cards, currentIndex, reviewMutation, toggleFlip]);
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
@@ -91,121 +120,88 @@ export default function SessionStudyPage() {
 
   if (isError && !cards) {
     return (
-      <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4 text-white">
-        <p role="alert">Could not load this study session.</p>
-        <button
-          onClick={() => refetch()}
-          className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-lg transition-colors"
-        >
-          Try again
-        </button>
-        <button onClick={() => router.push("/")} className="text-gray-400 hover:text-white transition-colors">
-          Back to dashboard
-        </button>
-      </div>
+      <main className="max-w-[780px] w-full mx-auto px-[18px] sm:px-8 py-16 flex flex-col items-start gap-4">
+        <p className="rc-error" role="alert">Could not load this study session.</p>
+        <div className="flex gap-3">
+          <button onClick={() => refetch()} className="rc-btn rc-btn-primary">Try again</button>
+          <button onClick={() => router.push("/")} className="rc-btn">Back to your decks</button>
+        </div>
+      </main>
     );
   }
 
   if (!cards) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
+      <div className="flex-1 flex items-center justify-center py-20">
+        <div className="rc-loading" role="status">
+          <div className="rc-loading-cards" aria-hidden="true"><i /><i /><i /></div>
+          Opening the drawers...
+        </div>
       </div>
     );
   }
 
-  if (sessionDone || cards.length === 0) {
-    const reviewedCount = cards.length;
+  // Wait for the last card to drop into the drawer before closing it
+  if ((sessionDone && !filed) || cards.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4">
-        <p className="text-4xl">🎉</p>
-        <h2 className="text-2xl font-bold text-white">Session complete!</h2>
-        <p className="text-gray-400">
-          {reviewedCount === 0
-            ? "No cards due in this session."
-            : `You reviewed ${reviewedCount} cards.`}
-        </p>
-        <button
-          onClick={() => router.push("/")}
-          className="mt-4 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-        >
-          Back to dashboard
-        </button>
-      </div>
+      <main className="max-w-[780px] w-full mx-auto px-[14px] sm:px-8 pt-1 sm:pt-2.5 pb-11">
+        <StudyEnd
+          results={results}
+          where={session?.name ? `in ${session.name}` : "in this session"}
+          emptyText="No cards are due in this session right now."
+          onBack={() => router.push("/")}
+        />
+      </main>
     );
   }
 
-  const card     = cards[currentIndex];
-  const progress = (currentIndex / cards.length) * 100;
-  const frontText = formatCardText(card.front);
-  const backText  = formatCardText(card.back);
-  const deck      = decks?.find((d) => d.id === card.deck_id);
+  const card      = sessionDone ? null : cards[currentIndex];
+  const deck      = card ? decks?.find((d) => d.id === card.deck_id) : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
-      <header className="px-6 py-4 flex items-center justify-between border-b border-gray-800">
-        <button onClick={() => router.push("/")} className="text-gray-400 hover:text-white transition-colors text-sm">
-          ← Back
+    <main className="max-w-[780px] w-full mx-auto px-[14px] sm:px-8 pt-1 sm:pt-2.5 pb-11">
+      {/* Quit, title and count */}
+      <div className="grid grid-cols-[1fr_auto] gap-x-5 gap-y-1 items-end">
+        <button onClick={() => router.push("/")} className="rc-back col-span-full justify-self-start">
+          <ArrowLeft size={18} />
+          Quit study
         </button>
-        <span className="text-gray-400 text-sm">{currentIndex + 1} / {cards.length}</span>
-      </header>
-
-      <div className="h-1 bg-gray-800">
-        <div className="h-1 bg-indigo-500 transition-all duration-500" style={{ width: `${progress}%` }} />
-      </div>
-
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
-        <div
-          className="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8 flex items-center justify-center cursor-pointer select-none"
-          style={{ perspective: "1000px" }}
-          onClick={toggleFlip}
-        >
-          <div
-            style={{
-              transition: "transform 0.5s",
-              transformStyle: "preserve-3d",
-              transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-              position: "relative",
-              width: "100%",
-              height: "clamp(280px, 55vh, 520px)",
-            }}
-          >
-            <div style={{ backfaceVisibility: "hidden", pointerEvents: isFlipped ? "none" : "auto" }} className="absolute inset-0 flex flex-col overflow-y-auto p-2">
-              <p className={`my-auto whitespace-pre-line break-words font-medium ${frontText.includes("\n") ? "text-base sm:text-lg text-left" : "text-xl text-center"}`}>{frontText}</p>
-            </div>
-            <div style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", pointerEvents: isFlipped ? "auto" : "none" }} className="absolute inset-0 flex flex-col overflow-y-auto p-2">
-              <p className={`my-auto whitespace-pre-line break-words text-gray-200 ${backText.includes("\n") ? "text-base sm:text-lg text-left" : "text-xl text-center"}`}>{backText}</p>
-            </div>
-          </div>
+        <h1 className="min-w-0 [overflow-wrap:anywhere] font-medium text-[clamp(24px,4.4vw,32px)] tracking-[-0.02em] leading-[1.1]">
+          {session?.name ?? "Study session"}
+        </h1>
+        <div className="text-mute whitespace-nowrap">
+          Card <b className="text-ink font-semibold">{Math.min(currentIndex + 1, cards.length)}</b> of{" "}
+          <b className="text-ink font-semibold">{cards.length}</b>
         </div>
-
-        <p className="mt-6 text-gray-500 text-sm">
-          Click or press <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs">Space</kbd>{" "}
-          {!hasRevealed ? "to reveal" : isFlipped ? "to see the question" : "to see the answer"}
-        </p>
-
-        {hasRevealed && (
-          <div className="mt-8 flex gap-3 w-full max-w-2xl">
-            {RATINGS.map((rating) => (
-              <button
-                key={rating.value}
-                onClick={() => reviewMutation.mutate({ cardId: card.id, rating: rating.value })}
-                disabled={reviewMutation.isPending}
-                className={`flex-1 ${rating.color} disabled:opacity-50 text-white font-medium py-3 rounded-xl transition-colors`}
-              >
-                <span className="block text-base">{rating.label}</span>
-                <span className="block text-xs opacity-70 mt-0.5">[{rating.key}]</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {hasRevealed && (
-          <div className="w-full max-w-2xl">
-            <DeepDivePanel front={card.front} back={card.back} deck={deck} />
-          </div>
-        )}
       </div>
-    </div>
+
+      <ProgressTicks total={cards.length} current={sessionDone ? cards.length : currentIndex} results={results} />
+
+      {/* Card in the open drawer */}
+      <div className="st-unit">
+        <IndexCardStage
+          card={card ? cardContent(card) : null}
+          cardKey={card?.id ?? "done"}
+          isFlipped={isFlipped}
+          onFlip={toggleFlip}
+          waiting={cards.length - currentIndex - 1}
+          filed={filed}
+          onFiled={() => setFiled(null)}
+        />
+        <DrawerControls
+          hasRevealed={hasRevealed}
+          isFlipped={isFlipped}
+          disabled={reviewMutation.isPending || !card}
+          onShow={toggleFlip}
+          onRate={(rating) => card && reviewMutation.mutate({ cardId: card.id, rating })}
+        />
+      </div>
+
+      {/* The current card's deck sources, and the AI deep dive once the answer was seen */}
+      <div className="st-ref">
+        <StudySources sources={deck?.sources} />
+        {hasRevealed && card && <DeepDivePanel front={card.front} back={card.back} deck={deck} />}
+      </div>
+    </main>
   );
 }

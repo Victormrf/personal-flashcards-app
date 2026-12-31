@@ -2,10 +2,9 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { categoryColor } from "@/lib/categoryColor";
 import { parseAnkiFile, ParsedCard } from "@/lib/parseAnkiFile";
-import { ArrowLeft, Upload, FileText, AlertCircle, CheckCircle, ExternalLink, Plus, X } from "lucide-react";
-import { useCategories, useImportDeck } from "@/hooks/useDeck";
+import { ArrowLeft, Upload, FileText, AlertCircle, Plus, X } from "lucide-react";
+import { useCategories, useImportDeck, useCategoryColor } from "@/hooks/useDeck";
 import { DeckSource } from "@/types";
 
 type Step = "upload" | "preview" | "importing" | "done";
@@ -24,18 +23,19 @@ export default function ImportPage() {
   const [error, setError] = useState("");
 
   const [sources, setSources]             = useState<DeckSource[]>([]);
-const [showSourceForm, setShowSourceForm] = useState(false);
-const [sourceLabel, setSourceLabel]     = useState("");
-const [sourceURL, setSourceURL]         = useState("");
+  const [showSourceForm, setShowSourceForm] = useState(false);
+  const [sourceLabel, setSourceLabel]     = useState("");
+  const [sourceURL, setSourceURL]         = useState("");
 
   const { data: categories } = useCategories();
+  const categoryColor = useCategoryColor();
   const importMutation = useImportDeck();
 
   const filteredSuggestions = categories?.filter(
     (c) => c.toLowerCase().includes(category.toLowerCase()) && c !== category
   ) ?? [];
 
-  const colors = categoryColor(category);
+  const color = categoryColor(category);
 
   // Step 1 — parse the file on selection
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -98,25 +98,20 @@ const [sourceURL, setSourceURL]         = useState("");
 
   return (
     <div className="flex-1 w-full flex flex-col justify-start">
-      <main className="max-w-2xl w-full mx-auto px-6 py-12">
-        <button
-          onClick={() => router.push("/")}
-          className="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white text-xs font-bold transition-colors mb-8 cursor-pointer"
-        >
-          <ArrowLeft size={14} />
-          Back to Dashboard
+      <main className="max-w-[720px] w-full mx-auto px-[18px] sm:px-8 pt-1 pb-11">
+        <button onClick={() => router.push("/")} className="rc-back mb-3">
+          <ArrowLeft size={18} />
+          Back to your decks
         </button>
-
-        <div className="bg-white dark:bg-[#222225] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 shadow-sm">
 
           {/* ── STEP: UPLOAD ── */}
           {step === "upload" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-                  Import a Deck
+                <h1 className="font-medium text-[clamp(34px,5.5vw,46px)] tracking-[-0.03em] leading-none">
+                  Import a deck
                 </h1>
-                <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+                <p className="text-mute text-lg mt-2.5">
                   Import cards from an Anki export file (.txt, .csv, .tsv)
                 </p>
               </div>
@@ -125,19 +120,17 @@ const [sourceURL, setSourceURL]         = useState("");
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-12 flex flex-col items-center gap-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors group cursor-pointer"
+                className="w-full rounded-[14px] border-2 border-dashed border-mute/45 bg-panel hover:border-ink px-6 py-12 flex flex-col items-center gap-3 transition-colors group cursor-pointer"
               >
-                <div className="w-14 h-14 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/40 transition-colors">
-                  <Upload size={24} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                    Click to select a file
-                  </p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                    .txt, .csv, .tsv — tab, semicolon, or comma separated
-                  </p>
-                </div>
+                <span className="w-14 h-14 rounded-full bg-room grid place-items-center text-mute group-hover:text-accent transition-colors">
+                  <Upload size={24} />
+                </span>
+                <span className="text-center">
+                  <span className="block text-lg font-semibold">Click to select a file</span>
+                  <span className="block text-mute mt-1">
+                    .txt, .csv, .tsv: tab, semicolon or comma separated
+                  </span>
+                </span>
               </button>
 
               <input
@@ -149,23 +142,21 @@ const [sourceURL, setSourceURL]         = useState("");
               />
 
               {error && (
-                <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-                  <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+                <div className="rc-error" role="alert">
+                  <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+                  <p>{error}</p>
                 </div>
               )}
 
               {/* Format hint */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-800">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-                  Expected format
-                </p>
-                <pre className="text-xs text-slate-600 dark:text-slate-400 font-mono leading-relaxed">
+              <div className="rc-card">
+                <div className="rc-card-head font-semibold">Expected format</div>
+                <pre className="px-6 pt-3 pb-1 font-typed text-[15px] leading-[30px] overflow-x-auto bg-[repeating-linear-gradient(transparent_0_29px,var(--card-rule)_29px_30px)]">
 {`What does defer do in Go?\tRuns at end of function scope
 What is a goroutine?\tA lightweight thread managed by Go
 What is an interface?\tA set of method signatures`}
                 </pre>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                <p className="rc-hint px-6 pb-4 pt-1">
                   Lines starting with # are treated as comments and skipped.
                 </p>
               </div>
@@ -176,236 +167,224 @@ What is an interface?\tA set of method signatures`}
           {step === "preview" && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-extrabold text-slate-950 dark:text-white">
-                  Preview Import
+                <h1 className="font-medium text-[clamp(34px,5.5vw,46px)] tracking-[-0.03em] leading-none">
+                  Preview import
                 </h1>
-                <div className="flex items-center gap-3 mt-2">
-                  <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <FileText size={14} />
-                    {fileName}
-                  </div>
-                  <span className="text-slate-300 dark:text-slate-600">·</span>
-                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-mute">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <FileText size={16} className="flex-shrink-0" />
+                    <span className="truncate">{fileName}</span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-ok">
                     {parsedCards.length} cards found
                   </span>
                   {skipped > 0 && (
                     <>
-                      <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="text-sm text-slate-400">{skipped} skipped</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{skipped} skipped</span>
                     </>
                   )}
                 </div>
               </div>
 
-              {/* Deck name */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                  Deck Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={deckName}
-                  onChange={(e) => setDeckName(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors text-sm"
-                />
-              </div>
+              <div className="rc-card rc-tabbed mt-12" style={{ "--k": color } as React.CSSProperties}>
+                <div className="rc-card-tab">{category || "No category"}</div>
+                <div className="rc-card-head font-typed text-card-mute truncate">
+                  {deckName.trim() || "Untitled deck"}
+                </div>
 
-              {/* Category combobox */}
-              <div className="relative">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                  Category
-                  <span className="normal-case font-normal tracking-normal text-slate-400 dark:text-slate-600 ml-2">
-                    optional
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setShowSuggestions(true);
-                  }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                  className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors text-sm"
-                  placeholder="e.g. Go, System Design, Frontend"
-                />
-
-                {showSuggestions && filteredSuggestions.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#222225] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden z-10 shadow-lg">
-                    {filteredSuggestions.map((cat) => {
-                      const c = categoryColor(cat);
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onMouseDown={() => {
-                            setCategory(cat);
-                            setShowSuggestions(false);
-                          }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors text-left"
-                        >
-                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: c.dot }} />
-                          <span className="text-sm text-slate-700 dark:text-slate-300">{cat}</span>
-                        </button>
-                      );
-                    })}
+                <div className="p-5 sm:p-6 space-y-5">
+                  {/* Deck name */}
+                  <div>
+                    <label htmlFor="import-name" className="rc-label">
+                      Deck name <small>required</small>
+                    </label>
+                    <input
+                      id="import-name"
+                      type="text"
+                      value={deckName}
+                      onChange={(e) => setDeckName(e.target.value)}
+                      className="rc-field"
+                    />
                   </div>
-                )}
 
-                {category && (
-                  <div className="mt-3 flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: colors.dot }} />
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
-                      style={{ backgroundColor: colors.bg, color: colors.text }}
-                    >
-                      {category}
+                  {/* Category combobox */}
+                  <div className="relative">
+                    <label htmlFor="import-category" className="rc-label">
+                      Category <small>optional</small>
+                    </label>
+                    <input
+                      id="import-category"
+                      type="text"
+                      value={category}
+                      onChange={(e) => {
+                        setCategory(e.target.value);
+                        setShowSuggestions(true);
+                      }}
+                      onFocus={() => setShowSuggestions(true)}
+                      onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                      className="rc-field"
+                      placeholder="e.g. Go, System Design, Frontend"
+                    />
+
+                    {showSuggestions && filteredSuggestions.length > 0 && (
+                      <div className="absolute top-full left-0 right-0 mt-1 rc-card overflow-hidden z-10 py-1">
+                        {filteredSuggestions.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onMouseDown={() => {
+                              setCategory(cat);
+                              setShowSuggestions(false);
+                            }}
+                            className="w-full flex items-center gap-3 px-4 py-2 hover:bg-card-rule/60 transition-colors text-left font-typed cursor-pointer"
+                          >
+                            <span className="w-3 h-3 rounded-[2px] flex-shrink-0" style={{ backgroundColor: categoryColor(cat) }} />
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Sources */}
+                  <div>
+                    <span className="rc-label">
+                      Sources <small>optional</small>
                     </span>
-                    <span className="text-xs text-slate-400 dark:text-slate-600">preview</span>
-                  </div>
-                )}
-              </div>
 
-              {/* Sources */}
-            <div className="relative">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                Sources <span className="font-normal normal-case tracking-normal text-slate-400 dark:text-slate-600">optional</span>
-              </label>
+                    {sources.length > 0 && (
+                      <ul className="mb-3 font-typed">
+                        {sources.map((source, idx) => (
+                          <li key={idx} className="flex items-center justify-between gap-3 py-1.5 border-b border-card-rule">
+                            {source.url ? (
+                              <a href={source.url} target="_blank" rel="noopener noreferrer" className="rc-ref min-w-0 truncate">
+                                {source.label}
+                              </a>
+                            ) : (
+                              <span className="min-w-0 truncate">{source.label}</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSource(idx)}
+                              className="p-1 rounded-full text-card-mute hover:text-accent transition-colors cursor-pointer"
+                              aria-label={`Remove source ${source.label}`}
+                            >
+                              <X size={15} />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-              {sources.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {sources.map((source, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-full px-3 py-1.5 group">
-                      {source.url ? (
-                        <a href={source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                          <ExternalLink size={11} />
-                          {source.label}
-                        </a>
-                      ) : (
-                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{source.label}</span>
-                      )}
-                      <button onClick={() => handleRemoveSource(idx)} className="text-slate-300 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer">
-                        <X size={11} />
+                    {showSourceForm ? (
+                      <div className="space-y-3 rounded-[8px] p-4 border border-dashed border-card-mute/50">
+                        <input
+                          type="text"
+                          value={sourceLabel}
+                          onChange={(e) => setSourceLabel(e.target.value)}
+                          className="rc-field"
+                          placeholder="Label, e.g. Redis docs, Clean Code ch.3"
+                          aria-label="Source label"
+                        />
+                        <input
+                          type="url"
+                          value={sourceURL}
+                          onChange={(e) => setSourceURL(e.target.value)}
+                          className="rc-field"
+                          placeholder="URL (optional), https://..."
+                          aria-label="Source URL"
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" onClick={handleAddSource} disabled={!sourceLabel.trim()} className="rc-btn rc-btn-primary py-2">
+                            Add
+                          </button>
+                          <button type="button" onClick={() => { setShowSourceForm(false); setSourceLabel(""); setSourceURL(""); }} className="rc-btn rc-btn-ghost py-2">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowSourceForm(true)} className="rc-link">
+                        <Plus size={16} />
+                        Add source
                       </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    )}
+                  </div>
 
-              {showSourceForm ? (
-                <div className="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
-                  <input
-                    type="text"
-                    value={sourceLabel}
-                    onChange={(e) => setSourceLabel(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors text-sm"
-                    placeholder="Label — e.g. Redis docs, Clean Code ch.3"
-                  />
-                  <input
-                    type="url"
-                    value={sourceURL}
-                    onChange={(e) => setSourceURL(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors text-sm"
-                    placeholder="URL (optional) — https://..."
-                  />
-                  <div className="flex gap-2">
-                    <button onClick={handleAddSource} disabled={!sourceLabel.trim()} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-full transition-all cursor-pointer">
-                      Add
+                  {/* Card preview table */}
+                  <div>
+                    <p className="rc-label">First 5 cards</p>
+                    <table className="rc-table">
+                      <thead>
+                        <tr>
+                          <th>Front</th>
+                          <th>Back</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {parsedCards.slice(0, 5).map((card, i) => (
+                          <tr key={i}>
+                            <td>{card.front}</td>
+                            <td>{card.back}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {parsedCards.length > 5 && (
+                      <p className="rc-hint mt-2 text-center">
+                        and {parsedCards.length - 5} more cards
+                      </p>
+                    )}
+                  </div>
+
+                  {error && (
+                    <div className="rc-error" role="alert">
+                      <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+                      <p>{error}</p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col-reverse sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setStep("upload")}
+                      className="rc-btn flex-1 py-3"
+                    >
+                      Choose different file
                     </button>
-                    <button onClick={() => { setShowSourceForm(false); setSourceLabel(""); setSourceURL(""); }} className="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white text-xs font-bold px-4 py-2 transition-colors cursor-pointer">
-                      Cancel
+                    <button
+                      type="button"
+                      onClick={handleImport}
+                      disabled={!deckName.trim() || importMutation.isPending}
+                      className="rc-btn rc-btn-primary flex-1 py-3"
+                    >
+                      {importMutation.isPending
+                        ? `Importing ${parsedCards.length} cards...`
+                        : `Import ${parsedCards.length} cards`}
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button onClick={() => setShowSourceForm(true)} className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors cursor-pointer">
-                  <Plus size={12} />
-                  Add source
-                </button>
-              )}
-            </div>
-
-              {/* Card preview table */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">
-                  First 5 cards
-                </p>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800">
-                        <th className="text-left px-4 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider w-1/2">Front</th>
-                        <th className="text-left px-4 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider w-1/2">Back</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {parsedCards.slice(0, 5).map((card, i) => (
-                        <tr
-                          key={i}
-                          className="border-b border-slate-100 dark:border-slate-800/60 last:border-0"
-                        >
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300 truncate max-w-0">
-                            <span className="block truncate">{card.front}</span>
-                          </td>
-                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400 truncate max-w-0">
-                            <span className="block truncate">{card.back}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {parsedCards.length > 5 && (
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 text-center">
-                    and {parsedCards.length - 5} more cards
-                  </p>
-                )}
-              </div>
-
-              {error && (
-                <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-                  <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-                </div>
-              )}
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setStep("upload")}
-                  className="flex-1 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold py-3 rounded-full text-xs transition-all"
-                >
-                  Choose different file
-                </button>
-                <button
-                  onClick={handleImport}
-                  disabled={!deckName.trim() || importMutation.isPending}
-                  className="flex-2 flex-1 bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 disabled:opacity-50 text-white font-bold py-3 rounded-full text-xs transition-all shadow-md cursor-pointer"
-                >
-                  {importMutation.isPending
-                    ? `Importing ${parsedCards.length} cards...`
-                    : `Import ${parsedCards.length} cards`}
-                </button>
               </div>
             </div>
           )}
 
           {/* ── STEP: DONE ── */}
           {step === "done" && (
-            <div className="flex flex-col items-center justify-center py-8 gap-5 text-center">
-              <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center">
-                <CheckCircle size={32} className="text-emerald-500" />
-              </div>
+            <div className="rc-card mt-4 px-6 py-10 flex flex-col items-center gap-5 text-center">
+              <span className="rc-stamp text-ok">FILED</span>
               <div>
-                <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                <h2 className="text-[28px] font-medium tracking-[-0.02em]">
                   Import complete
                 </h2>
-                <p className="text-slate-500 dark:text-slate-400 text-sm mt-2">
-                  {parsedCards.length} cards imported into <span className="font-bold text-slate-700 dark:text-slate-300">{deckName}</span>
+                <p className="text-card-mute mt-1.5">
+                  {parsedCards.length} cards imported into <span className="font-semibold text-card-ink">{deckName}</span>
                 </p>
               </div>
-              <div className="flex gap-3 mt-2">
+              <div className="flex flex-wrap justify-center gap-3 mt-1">
                 <button
+                  type="button"
                   onClick={() => {
                     setStep("upload");
                     setParsedCards([]);
@@ -413,21 +392,20 @@ What is an interface?\tA set of method signatures`}
                     setCategory("");
                     setFileName("");
                   }}
-                  className="border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold py-3 px-6 rounded-full text-xs transition-all"
+                  className="rc-btn"
                 >
                   Import another
                 </button>
                 <button
+                  type="button"
                   onClick={() => router.push("/")}
-                  className="bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold py-3 px-6 rounded-full text-xs transition-all shadow-md"
+                  className="rc-btn rc-btn-primary"
                 >
-                  Go to dashboard
+                  Go to your decks
                 </button>
               </div>
             </div>
           )}
-
-        </div>
       </main>
     </div>
   );

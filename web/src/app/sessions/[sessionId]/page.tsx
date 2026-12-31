@@ -8,8 +8,7 @@ import {
   useReplaceSessionDecks,
   useDeleteSession,
 } from "@/hooks/useSession";
-import { useDecks } from "@/hooks/useDeck";
-import { categoryColor } from "@/lib/categoryColor";
+import { useDecks, useCategoryColor } from "@/hooks/useDeck";
 import {
   ArrowLeft,
   BookOpen,
@@ -25,6 +24,7 @@ export default function SessionDetailPage() {
 
   const { data: session, isLoading: sessionLoading } = useSession(sessionId);
   const { data: allDecks,  isLoading: decksLoading  } = useDecks();
+  const categoryColor = useCategoryColor();
 
   // Editing session name
   const [editingName, setEditingName] = useState(false);
@@ -81,160 +81,150 @@ export default function SessionDetailPage() {
   if (sessionLoading || decksLoading) {
     return (
       <div className="flex-1 w-full flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
+        <div className="rc-loading" role="status">
+          <div className="rc-loading-cards" aria-hidden="true"><i /><i /><i /></div>
+          Loading session...
+        </div>
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="flex-1 w-full flex items-center justify-center py-20">
-        <p className="text-slate-500 dark:text-slate-400 text-sm">Session not found.</p>
+      <div className="flex-1 w-full flex flex-col items-center justify-center gap-4 py-20">
+        <p className="text-mute text-lg">Session not found.</p>
+        <button onClick={() => router.push("/")} className="rc-btn">Back to your decks</button>
       </div>
     );
   }
 
   return (
     <div className="flex-1 w-full flex flex-col justify-start">
-      <main className="max-w-2xl w-full mx-auto px-6 py-12">
+      <main className="max-w-[720px] w-full mx-auto px-[18px] sm:px-8 pt-1 pb-11">
 
         {/* Back */}
-        <button
-          onClick={() => router.push("/")}
-          className="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white text-xs font-bold transition-colors mb-8 cursor-pointer"
-        >
-          <ArrowLeft size={14} />
-          Back to Dashboard
+        <button onClick={() => router.push("/")} className="rc-back mb-3">
+          <ArrowLeft size={18} />
+          Back to your decks
         </button>
 
-        <div className="bg-white dark:bg-[#0d1527] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 shadow-sm space-y-8">
-
-          {/* Session name + actions */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800/60 pb-7">
-            <div className="flex-1 min-w-0">
-              {editingName ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    autoFocus
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSaveName();
-                      if (e.key === "Escape") setEditingName(false);
-                    }}
-                    className="flex-1 bg-slate-50 dark:bg-slate-900/50 border border-indigo-500 rounded-xl px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none text-lg font-extrabold"
-                  />
-                  <button
-                    onClick={handleSaveName}
-                    disabled={updateName.isPending}
-                    className="p-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
-                  >
-                    <Check size={14} />
-                  </button>
-                  <button
-                    onClick={() => setEditingName(false)}
-                    className="p-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-                    {session.name}
-                  </h1>
-                  <button
-                    onClick={handleStartNameEdit}
-                    className="text-slate-400 hover:text-indigo-500 transition-colors cursor-pointer flex-shrink-0"
-                    aria-label="Edit session name"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                </div>
-              )}
-              <p className="text-slate-400 dark:text-slate-500 text-xs mt-1.5">
-                {session.deck_ids.length} deck{session.deck_ids.length !== 1 ? "s" : ""} · {selectedIds.size} selected
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => router.push(`/sessions/${sessionId}/study`)}
-                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-5 rounded-full text-xs transition-all shadow-md shadow-indigo-500/10 cursor-pointer"
-              >
-                <BookOpen size={14} />
-                Study Session
-              </button>
-              <button
-                onClick={() => setShowDeleteModal(true)}
-                className="p-2.5 rounded-full bg-white dark:bg-[#222225] border border-slate-200 dark:border-slate-800 hover:border-red-400 text-slate-400 hover:text-red-500 transition-all cursor-pointer"
-                aria-label="Delete session"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
+        {/* Session name + actions */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+          <div className="flex-1 min-w-0">
+            {editingName ? (
+              <div className="flex items-center gap-2">
+                <input
+                  autoFocus
+                  type="text"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSaveName();
+                    if (e.key === "Escape") setEditingName(false);
+                  }}
+                  className="rc-field text-xl font-bold"
+                  aria-label="Session name"
+                />
+                <button
+                  onClick={handleSaveName}
+                  disabled={updateName.isPending}
+                  className="rc-btn rc-btn-primary p-2.5"
+                  aria-label="Save name"
+                >
+                  <Check size={18} />
+                </button>
+                <button
+                  onClick={() => setEditingName(false)}
+                  className="rc-btn p-2.5"
+                  aria-label="Cancel renaming"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h1 className="font-medium text-[clamp(30px,5vw,42px)] tracking-[-0.03em] leading-[1.05] truncate">
+                  {session.name}
+                </h1>
+                <button
+                  onClick={handleStartNameEdit}
+                  className="rc-icon-btn flex-shrink-0"
+                  aria-label="Edit session name"
+                >
+                  <Pencil size={17} />
+                </button>
+              </div>
+            )}
+            <p className="text-mute mt-1.5">
+              {session.deck_ids.length} deck{session.deck_ids.length !== 1 ? "s" : ""} · {selectedIds.size} selected
+            </p>
           </div>
 
-          {/* Deck selection */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Decks in this session
-              </h2>
-              {hasUnsavedChanges && (
-                <button
-                  onClick={handleSaveDecks}
-                  disabled={selectedIds.size === 0 || replaceDecks.isPending}
-                  className="text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-1.5 rounded-full transition-all cursor-pointer"
-                >
-                  {replaceDecks.isPending ? "Saving..." : "Save changes"}
-                </button>
-              )}
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => router.push(`/sessions/${sessionId}/study`)}
+              className="rc-btn rc-btn-primary"
+            >
+              <BookOpen size={18} />
+              Study session
+            </button>
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              className="rc-btn rc-btn-danger p-2.5"
+              aria-label="Delete session"
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
+        </div>
 
+        {/* Deck selection */}
+        <div className="rc-card">
+          <div className="rc-card-head flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">Decks in this session</h2>
+            {hasUnsavedChanges && (
+              <button
+                onClick={handleSaveDecks}
+                disabled={selectedIds.size === 0 || replaceDecks.isPending}
+                className="rc-btn rc-btn-primary py-1.5 px-4"
+              >
+                {replaceDecks.isPending ? "Saving..." : "Save changes"}
+              </button>
+            )}
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-3">
             {selectedIds.size === 0 && (
-              <p className="text-xs text-red-400 dark:text-red-500 font-medium">
+              <p className="rc-error" role="alert">
                 A session must have at least one deck.
               </p>
             )}
 
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-96 overflow-y-auto p-0.5">
               {allDecks?.map((deck) => {
-                const colors   = categoryColor(deck.category);
                 const selected = selectedIds.has(deck.id);
                 return (
                   <button
                     key={deck.id}
                     type="button"
                     onClick={() => toggleDeck(deck.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all cursor-pointer ${
-                      selected
-                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30"
-                        : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 hover:border-indigo-300 dark:hover:border-indigo-700"
-                    }`}
+                    aria-pressed={selected}
+                    className="rc-pick"
+                    style={{ "--k": categoryColor(deck.category) } as React.CSSProperties}
                   >
-                    <div
-                      className="w-3 h-3 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: colors.dot }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-800 dark:text-white truncate">
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-typed font-bold truncate">
                         {deck.name}
-                      </p>
+                      </span>
                       {deck.category && (
-                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                        <span className="block text-[14.5px] text-card-mute mt-0.5">
                           {deck.category}
-                        </p>
+                        </span>
                       )}
-                    </div>
-                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-                      selected
-                        ? "border-indigo-500 bg-indigo-500"
-                        : "border-slate-300 dark:border-slate-600"
-                    }`}>
-                      {selected && <Check size={11} className="text-white" />}
-                    </div>
+                    </span>
+                    <span className="rc-check" aria-hidden="true">
+                      {selected && <Check size={14} strokeWidth={3} />}
+                    </span>
                   </button>
                 );
               })}
@@ -249,47 +239,49 @@ export default function SessionDetailPage() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setShowDeleteModal(false)}
         >
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+          <div className="rc-backdrop" />
           <div
-            className="relative bg-white dark:bg-[#0d1527] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-2xl max-w-sm w-full"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-session-title"
+            className="relative rc-card max-w-sm w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 flex items-center justify-center mx-auto mb-5">
-              <Trash2 size={24} className="text-red-500" />
-            </div>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white text-center">
+            <h2 id="delete-session-title" className="rc-card-head text-xl font-semibold text-accent">
               Delete session?
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm text-center mt-2 leading-relaxed">
-              <span className="font-bold text-slate-700 dark:text-slate-300">
-                {session.name}
-              </span>{" "}
-              will be permanently deleted. Your decks and cards are not affected.
-            </p>
-            {deleteSession.isError && (
-              <p className="text-red-500 text-xs font-medium text-center mt-3">
-                Failed to delete. Please try again.
+            <div className="p-6 pt-4">
+              <p className="text-card-mute leading-relaxed">
+                <span className="font-semibold text-card-ink">
+                  {session.name}
+                </span>{" "}
+                will be permanently deleted. Your decks and cards are not affected.
               </p>
-            )}
-            <div className="flex gap-3 mt-7">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                disabled={deleteSession.isPending}
-                className="flex-1 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold py-3 rounded-full text-xs transition-all disabled:opacity-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() =>
-                  deleteSession.mutate(sessionId, {
-                    onSuccess: () => router.push("/"),
-                  })
-                }
-                disabled={deleteSession.isPending}
-                className="flex-1 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-bold py-3 rounded-full text-xs transition-all shadow-md cursor-pointer"
-              >
-                {deleteSession.isPending ? "Deleting..." : "Yes, delete"}
-              </button>
+              {deleteSession.isError && (
+                <p className="rc-error mt-3" role="alert">
+                  Failed to delete. Please try again.
+                </p>
+              )}
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  disabled={deleteSession.isPending}
+                  className="rc-btn flex-1"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() =>
+                    deleteSession.mutate(sessionId, {
+                      onSuccess: () => router.push("/"),
+                    })
+                  }
+                  disabled={deleteSession.isPending}
+                  className="rc-btn rc-btn-primary flex-1"
+                >
+                  {deleteSession.isPending ? "Deleting..." : "Yes, delete"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

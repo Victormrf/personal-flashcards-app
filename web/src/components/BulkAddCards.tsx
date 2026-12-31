@@ -69,19 +69,16 @@ export default function BulkAddCards({ deckId, onCancel }: BulkAddCardsProps) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <label
-            htmlFor="bulk-cards"
-            className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
-          >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <label htmlFor="bulk-cards" className="rc-label mb-0">
             Cards, one per line
           </label>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors cursor-pointer"
+            className="rc-link"
           >
-            <Upload size={12} />
+            <Upload size={16} />
             Upload file
           </button>
           <input
@@ -98,33 +95,33 @@ export default function BulkAddCards({ deckId, onCancel }: BulkAddCardsProps) {
           value={rawText}
           onChange={(e) => updateText(e.target.value)}
           rows={8}
-          className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500 resize-y transition-colors text-sm font-mono"
+          className="rc-field resize-y text-[15px]"
           placeholder={`What does defer do in Go?;Runs at the end of the function\nWhat is a goroutine?;A lightweight thread managed by Go`}
         />
 
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+        <p className="rc-hint mt-1.5">
           Separate front and back with a tab, semicolon or comma. Lines starting with # are skipped.
         </p>
       </div>
 
       {hasText && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {fileName && (
             <>
-              <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                <FileText size={14} />
-                {fileName}
+              <span className="flex items-center gap-1.5 text-card-mute min-w-0">
+                <FileText size={16} className="flex-shrink-0" />
+                <span className="truncate">{fileName}</span>
               </span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
+              <span className="text-card-mute" aria-hidden="true">·</span>
             </>
           )}
-          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="font-semibold text-ok">
             {cardsLabel(count)} found
           </span>
           {parsed.skipped > 0 && (
             <>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="text-slate-400 dark:text-slate-500">{parsed.skipped} skipped</span>
+              <span className="text-card-mute" aria-hidden="true">·</span>
+              <span className="text-card-mute">{parsed.skipped} skipped</span>
             </>
           )}
         </div>
@@ -132,33 +129,27 @@ export default function BulkAddCards({ deckId, onCancel }: BulkAddCardsProps) {
 
       {count > 0 && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">
+          <p className="rc-label">
             {count > 5 ? "First 5 cards" : "Preview"}
           </p>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800">
-                  <th className="text-left px-4 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider w-1/2">Front</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider w-1/2">Back</th>
+          <table className="rc-table">
+            <thead>
+              <tr>
+                <th>Front</th>
+                <th>Back</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parsed.cards.slice(0, 5).map((card, i) => (
+                <tr key={i}>
+                  <td>{card.front}</td>
+                  <td>{card.back}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {parsed.cards.slice(0, 5).map((card, i) => (
-                  <tr key={i} className="border-b border-slate-100 dark:border-slate-800/60 last:border-0">
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300 truncate max-w-0">
-                      <span className="block truncate">{card.front}</span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400 truncate max-w-0">
-                      <span className="block truncate">{card.back}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
           {count > 5 && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 text-center">
+            <p className="rc-hint mt-2 text-center">
               and {cardsLabel(count - 5)} more
             </p>
           )}
@@ -166,44 +157,44 @@ export default function BulkAddCards({ deckId, onCancel }: BulkAddCardsProps) {
       )}
 
       {hasText && count === 0 && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-600 dark:text-red-400">
+        <div className="rc-error" role="alert">
+          <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+          <p>
             No valid cards found. Each line needs a front and a back separated by a tab, semicolon or comma.
           </p>
         </div>
       )}
 
       {overLimit && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-600 dark:text-red-400">
+        <div className="rc-error" role="alert">
+          <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+          <p>
             You can add up to {MAX_BATCH_CARDS} cards at a time. Split the list and add it in parts.
           </p>
         </div>
       )}
 
       {batchCreate.isError && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl">
-          <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-600 dark:text-red-400">Couldn&apos;t add the cards. Please try again.</p>
+        <div className="rc-error" role="alert">
+          <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+          <p>Couldn&apos;t add the cards. Please try again.</p>
         </div>
       )}
 
       {addedCount !== null && (
-        <div className="flex items-start gap-3 p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl">
-          <CheckCircle size={16} className="text-emerald-500 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">
+        <div className="rc-success" role="status">
+          <CheckCircle size={18} className="flex-shrink-0 mt-0.5" />
+          <p>
             {cardsLabel(addedCount)} added to this deck.
           </p>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 pt-2">
+      <div className="flex flex-wrap gap-2 pt-1">
         <button
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold px-6 py-2.5 rounded-full transition-all cursor-pointer"
+          className="rc-btn rc-btn-primary"
         >
           {batchCreate.isPending
             ? `Adding ${cardsLabel(count)}...`
@@ -211,7 +202,7 @@ export default function BulkAddCards({ deckId, onCancel }: BulkAddCardsProps) {
         </button>
         <button
           onClick={onCancel}
-          className="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white text-xs font-bold px-4 py-2.5 transition-colors cursor-pointer"
+          className="rc-btn rc-btn-ghost"
         >
           {addedCount !== null ? "Done" : "Cancel"}
         </button>

@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import { ReviewLog } from "@/types";
+import { Card } from "@/types";
 
 export interface SubmitReviewParams {
   cardId: string;
@@ -8,7 +8,8 @@ export interface SubmitReviewParams {
 }
 
 export const reviewService = {
-  submitReview: ({ cardId, rating, responseMs }: SubmitReviewParams): Promise<ReviewLog> =>
+  // The API answers with the card after SM-2 ran, so `due_at` is the next review date
+  submitReview: ({ cardId, rating, responseMs }: SubmitReviewParams): Promise<Card> =>
     api
       .post(`/cards/${cardId}/review`, {
         rating,
