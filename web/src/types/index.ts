@@ -32,6 +32,11 @@ export interface Card {
   created_at: string;
 }
 
+export interface DeckDueCount {
+  deck_id: string;
+  due_count: number;
+}
+
 export interface StudySession {
   id: string;
   user_id: string;

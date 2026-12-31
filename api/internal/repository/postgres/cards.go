@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	db "github.com/Victormrf/personal-flashcards-app/db"
@@ -82,6 +83,21 @@ func (r *cardRepository) FindDueByDecks(ctx context.Context, p repository.FindDu
         cards[i] = toDomainCard(row)
     }
     return cards, nil
+}
+
+func (r *cardRepository) CountDueByDeck(ctx context.Context, userID uuid.UUID, before time.Time) ([]domain.DeckDueCount, error) {
+	rows, err := r.q.CountDueCardsByDeck(ctx, db.CountDueCardsByDeckParams{
+		UserID: userID,
+		DueAt:  before,
+	})
+	if err != nil {
+		return nil, err
+	}
+	counts := make([]domain.DeckDueCount, len(rows))
+	for i, row := range rows {
+		counts[i] = domain.DeckDueCount{DeckID: row.DeckID, DueCount: int(row.DueCount)}
+	}
+	return counts, nil
 }
 
 func (r *cardRepository) Create(ctx context.Context, card domain.Card) (*domain.Card, error) {

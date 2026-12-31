@@ -13,6 +13,48 @@ import (
 	"github.com/lib/pq"
 )
 
+const countDueCardsByDeck = `-- name: CountDueCardsByDeck :many
+SELECT c.deck_id, COUNT(*) AS due_count
+FROM cards c
+JOIN decks d ON d.id = c.deck_id
+WHERE d.user_id = $1
+  AND c.due_at <= $2
+GROUP BY c.deck_id
+`
+
+type CountDueCardsByDeckParams struct {
+	UserID uuid.UUID `json:"user_id"`
+	DueAt  time.Time `json:"due_at"`
+}
+
+type CountDueCardsByDeckRow struct {
+	DeckID   uuid.UUID `json:"deck_id"`
+	DueCount int64     `json:"due_count"`
+}
+
+func (q *Queries) CountDueCardsByDeck(ctx context.Context, arg CountDueCardsByDeckParams) ([]CountDueCardsByDeckRow, error) {
+	rows, err := q.db.QueryContext(ctx, countDueCardsByDeck, arg.UserID, arg.DueAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountDueCardsByDeckRow
+	for rows.Next() {
+		var i CountDueCardsByDeckRow
+		if err := rows.Scan(&i.DeckID, &i.DueCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createCard = `-- name: CreateCard :one
 INSERT INTO cards (id, deck_id, front, back, due_at)
 VALUES ($1, $2, $3, $4, NOW())

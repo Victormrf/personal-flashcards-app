@@ -47,6 +47,18 @@ func (h *ReviewHandler) GetDueCards(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, cards)
 }
 
+func (h *ReviewHandler) GetDueCounts(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value("userID").(uuid.UUID)
+
+	counts, err := h.reviews.GetDueCounts(r.Context(), userID)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, counts)
+}
+
 func (h *ReviewHandler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 	cardID, err := uuid.Parse(chi.URLParam(r, "cardID"))
 	if err != nil {

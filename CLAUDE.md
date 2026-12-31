@@ -64,7 +64,7 @@ Rules:
 ### Routes
 Public: `POST /auth/register`, `POST /auth/login`, `GET /metrics`.
 Protected (JWT):
-- `GET /study` (`?deck_id=`), `POST /cards/{id}/review`, `DELETE /cards/{id}`
+- `GET /study` (`?deck_id=`), `GET /study/counts` (due cards per deck), `POST /cards/{id}/review`, `DELETE /cards/{id}`
 - `GET/POST /decks`, `GET/DELETE /decks/{id}`, `GET /decks/{id}/cards`, `POST /decks/{id}/cards`, `POST /decks/{id}/cards/batch` (import and bulk-add, max 1500, via `unnest`), `PUT /decks/{id}/sources`, `GET /categories`
 - `GET/POST /sessions`, `GET/DELETE /sessions/{id}`, `PATCH /sessions/{id}/name`, `PUT /sessions/{id}/decks`, `GET /sessions/{id}/study`
 

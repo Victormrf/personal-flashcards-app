@@ -5,22 +5,31 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { categoryColor } from "@/lib/categoryColor";
 import { useDecks, useCategories } from "@/hooks/useDeck";
-import { useDueCards } from "@/hooks/useCards";
+import { useDueCounts } from "@/hooks/useCards";
 import { BookOpen, Plus, Upload } from "lucide-react";
 import { useSessions, useDeleteSession } from "@/hooks/useSession";
 import { StudySession } from "@/types";
 import { Layers, Trash2 } from "lucide-react";
+
+// A study round has at most 20 cards (the limit in the API's GetDueCards),
+// so bigger backlogs are shown as "20+"
+const STUDY_ROUND_SIZE = 20;
+
+const formatDue = (due: number) =>
+  due > STUDY_ROUND_SIZE ? `${STUDY_ROUND_SIZE}+ due` : `${due} due`;
 
 export default function DashboardPage() {
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const { data: decks, isLoading } = useDecks();
-  const { data: dueCards } = useDueCards();
+  const { data: dueCounts } = useDueCounts();
   const { data: categories } = useCategories();
 
   const { data: sessions, isLoading: sessionsLoading, isError: sessionsError } = useSessions();
 const deleteSession = useDeleteSession();
+
+  const totalDue = Object.values(dueCounts ?? {}).reduce((sum, n) => sum + n, 0);
 
   const filteredDecks = activeCategory
     ? decks?.filter((d) => d.category === activeCategory)
@@ -37,9 +46,9 @@ const deleteSession = useDeleteSession();
               <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Your Decks
               </h1>
-              {dueCards && dueCards.length > 0 && (
+              {totalDue > 0 && (
                 <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-xs px-3 py-1 rounded-full font-bold shadow-sm">
-                  {dueCards.length} due
+                  {totalDue} due
                 </span>
               )}
             </div>
@@ -200,6 +209,8 @@ const deleteSession = useDeleteSession();
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {filteredDecks?.map((deck) => {
             const colors = categoryColor(deck.category);
+            // undefined while loading or after an error — that is not the same as 0
+            const due = dueCounts && (dueCounts[deck.id] ?? 0);
             return (
               <div
                 key={deck.id}
@@ -263,7 +274,7 @@ const deleteSession = useDeleteSession();
                       (e.currentTarget as HTMLAnchorElement).style.opacity = "1";
                     }}
                   >
-                    Study Deck
+                    {due === undefined ? "Study deck" : due > 0 ? `Study · ${formatDue(due)}` : "All caught up"}
                   </Link>
                 </div>
               </div>

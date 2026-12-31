@@ -19,6 +19,14 @@ WHERE deck_id = ANY($1::uuid[])
 ORDER BY due_at ASC
 LIMIT $3;
 
+-- name: CountDueCardsByDeck :many
+SELECT c.deck_id, COUNT(*) AS due_count
+FROM cards c
+JOIN decks d ON d.id = c.deck_id
+WHERE d.user_id = sqlc.arg('user_id')
+  AND c.due_at <= sqlc.arg('due_at')
+GROUP BY c.deck_id;
+
 -- name: GetCardsByDeck :many
 SELECT * FROM cards
 WHERE deck_id = $1
