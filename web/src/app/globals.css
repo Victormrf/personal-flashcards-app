@@ -64,17 +64,17 @@
 .dark {
   --room: #0b343e;
   --cab: #124550;
-  --drawer: #2a6a75;
-  --drawer2: #205661;
-  --slot: #0f424d;
-  --drawer-edge: #2a6874;   /* keeps the drawer outline readable on the dark room */
-  --metal: #cdbb88;
-  --metal2: #7a6d48;
+  --drawer: #7a5033;
+  --drawer2: #633f28;
+  --slot: #3d2a1e;
+  --drawer-edge: #7d5a41;   /* keeps the walnut outline readable on the dark room */
+  --metal: #d8bd7c;
+  --metal2: #86693a;
   --handle-ink: #1c2b25;
   --sh: rgba(2, 20, 25, 0.55);
   --hi: rgba(255, 255, 255, 0.09);
 
-  --ink: #eef3e6;
+  --ink: #f3efe2;
   --mute: #adc0b3;
   --line: #245560;
   --panel: #12424d;
@@ -86,9 +86,9 @@
   --rule: #c9c9b0;
   --stamp: #a3283f;
 
-  --accent: #f0917f;
-  --on-accent: #2b0f0c;
-  --ok: #a3cb82;
+  --accent: #f3a088;
+  --on-accent: #2f110b;
+  --ok: #a9cb86;
 
   /* Dark index cards. For cream cards in dark mode instead, use:
      --card:#efe6cb; --card-ink:#1f2824; --card-mute:#4f5a54;
@@ -97,12 +97,12 @@
   --card-ink: #f3efdc;
   --card-mute: #b5c9c8;
   --card-rule: #235762;
-  --card-red: #cf6f79;
+  --card-red: #d9767a;
   --card-under: #1d5762;
 
-  --r1: #f0917f;
+  --r1: #f3a088;
   --r3: #e6b955;
-  --r4: #a3cb82;
+  --r4: #a9cb86;
   --r5: #8dbbe6;
 }
 
@@ -529,7 +529,7 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
-  /* A drawer front (the enamel panel) */
+  /* A drawer front (enamel in light mode, walnut in dark) */
   .rc-drawer-front {
     position: relative;
     border-radius: 9px;
