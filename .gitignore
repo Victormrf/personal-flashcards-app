@@ -26,3 +26,10 @@
 .windsurf/skills/
 .cline/skills/
 .roo/skills/
+
+# Files the impeccable skill installs next to itself (agents and hooks).
+# Only its own files, so agents we write for this project can still be versioned.
+.claude/agents/impeccable-*
+.claude/settings.local.json
+.codex/agents/impeccable_*
+.codex/hooks.json
