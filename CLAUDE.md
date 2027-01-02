@@ -81,6 +81,7 @@ app/                       pages (JSX + local UI state only)
   sessions/new/ sessions/[sessionId]/ sessions/[sessionId]/study/
 hooks/useDeck.ts, useSession.ts      React Query hooks (queries, mutations, invalidation)
 components/study/          study screen parts shared by both study pages
+components/Logo.tsx        the logo (inline SVG, follows the theme); same artwork in app/icon.svg, favicon.ico, apple-icon.png and public/recall-logo.svg
 services/deckService.ts, sessionService.ts   axios calls only
 lib/api.ts                 the ONLY axios instance (JWT interceptor, 401 → /login)
 lib/categoryColor.ts       category colour: curated palette, handed out in order of first use (via `useCategoryColor`)

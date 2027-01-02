@@ -45,6 +45,7 @@
   --accent: #a3283f;
   --on-accent: #fff5ee;
   --ok: #355a24;
+  --logo-drawer: #1c2b25;   /* drawer in the logo mark */
 
   /* index cards you read and write on (study card, forms, card list) */
   --card: #fbf7e9;
@@ -89,6 +90,7 @@
   --accent: #f3a088;
   --on-accent: #2f110b;
   --ok: #a9cb86;
+  --logo-drawer: #d8bd7c;
 
   /* Dark index cards. For cream cards in dark mode instead, use:
      --card:#efe6cb; --card-ink:#1f2824; --card-mute:#4f5a54;
@@ -172,36 +174,6 @@
    stay in the JSX as Tailwind classes. */
 
 @layer components {
-  /* Logo: a tiny index card with a red tab */
-  .rc-logo {
-    position: relative;
-    width: 30px;
-    height: 22px;
-    flex: none;
-    border-radius: 3px;
-    background: var(--paper);
-    box-shadow: 0 1px 3px var(--sh);
-  }
-  .rc-logo::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: -5px;
-    width: 11px;
-    height: 6px;
-    border-radius: 3px 3px 0 0;
-    background: var(--accent);
-  }
-  .rc-logo::after {
-    content: "";
-    position: absolute;
-    left: 5px;
-    right: 5px;
-    top: 7px;
-    height: 7px;
-    border-block: 1.5px solid var(--rule);
-  }
-
   /* Buttons */
   .rc-btn {
     display: inline-flex;

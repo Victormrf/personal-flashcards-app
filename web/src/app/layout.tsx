@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Script from "next/script";
 import { Jost, Courier_Prime } from "next/font/google";
 import { Sun, Moon, LogOut, Mail } from "lucide-react";
+import Logo from "@/components/Logo";
 import { getSavedTheme, saveTheme } from "@/lib/theme";
 import "./globals.css";
 
@@ -113,10 +114,9 @@ export default function RootLayout({
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="flex items-center gap-[11px] text-[23px] font-semibold tracking-[-0.01em] cursor-pointer"
+                className="cursor-pointer"
               >
-                <i className="rc-logo" aria-hidden="true" />
-                Recall
+                <Logo />
               </button>
               <div className="flex items-center gap-1">
                 <button

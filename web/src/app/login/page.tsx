@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import Logo from "@/components/Logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,9 +31,8 @@ export default function LoginPage() {
   return (
     <div className="flex-1 w-full flex items-center justify-center px-[18px] py-16">
       <div className="w-full max-w-[420px]">
-        <div className="flex items-center gap-3 text-[34px] font-semibold tracking-[-0.02em] mb-2">
-          <i className="rc-logo scale-125 mr-1" aria-hidden="true" />
-          Recall
+        <div className="mb-3">
+          <Logo size="full" />
         </div>
         <p className="text-mute text-lg mb-8">Your card catalogue for spaced repetition.</p>
 
